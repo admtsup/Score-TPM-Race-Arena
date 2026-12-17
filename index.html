@@ -1226,7 +1226,7 @@ Isi supabaseUrl dan supabaseKey (cari "PENGATURAN SUPABASE"). Tanpa PIN: siapa p
         }
         html.fit .t-head,
         html.fit .lane {
-          grid-template-columns: clamp(2.8rem, 4vw, 4.4rem) minmax(11rem, 23vw) minmax(
+          grid-template-columns: clamp(2.8rem, 4vw, 4.4rem) minmax(9.5rem, 16vw) minmax(
               0,
               1fr
             ) clamp(7rem, 12vw, 13rem);
@@ -1675,6 +1675,7 @@ Isi supabaseUrl dan supabaseKey (cari "PENGATURAN SUPABASE"). Tanpa PIN: siapa p
               Pengaturan
             </button>
           </nav>
+          <button class="btn" id="snd" type="button" aria-pressed="false">Suara: mati</button>
           <button class="btn" id="fs" type="button" hidden>Layar penuh</button>
           <button class="btn" id="login" type="button">Masuk panitia</button>
         </div>
@@ -2611,6 +2612,8 @@ Isi supabaseUrl dan supabaseKey (cari "PENGATURAN SUPABASE"). Tanpa PIN: siapa p
             first.set(id, el.getBoundingClientRect().top);
           });
           var keep = new Set();
+          var sndUp = false,
+            sndDown = false;
           rows.forEach(function (r) {
             var id = r.team.id;
             keep.add(id);
@@ -2658,6 +2661,10 @@ Isi supabaseUrl dan supabaseKey (cari "PENGATURAN SUPABASE"). Tanpa PIN: siapa p
               }, 9000);
             }
             var pt = S.prevTot.get(id);
+            if (!S.firstPaint && !r.out && pt != null && pt !== r.total) {
+              if (r.total > pt) sndUp = true;
+              else sndDown = true;
+            }
             if (!S.firstPaint && pt != null && pt !== r.total && !reduce) {
               el.classList.remove("bump");
               void el.offsetWidth;
@@ -2699,6 +2706,7 @@ Isi supabaseUrl dan supabaseKey (cari "PENGATURAN SUPABASE"). Tanpa PIN: siapa p
                   .toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
                   .replace(":", ".")
               : "";
+          if (sndUp || sndDown) sfx(sndUp, sndDown);
           if (S.cfgReady && S.scoresReady) S.firstPaint = false;
         }
 
@@ -3420,6 +3428,105 @@ Isi supabaseUrl dan supabaseKey (cari "PENGATURAN SUPABASE"). Tanpa PIN: siapa p
             if (!on && document.fullscreenElement) document.exitFullscreen().catch(function () {});
           } catch (e) {}
         }
+        /* ---------- Suara mobil (WebAudio, tanpa berkas) ---------- */
+        var AUD = { ctx: null, on: false, armed: false };
+        try {
+          AUD.on = localStorage.getItem("tpm-snd") === "1";
+        } catch (e) {}
+        function audCtx() {
+          if (!AUD.ctx) {
+            var C = window.AudioContext || window.webkitAudioContext;
+            if (!C) return null;
+            AUD.ctx = new C();
+          }
+          if (AUD.ctx.state === "suspended") AUD.ctx.resume();
+          return AUD.ctx;
+        }
+        function sweep(c, type, f0, f1, t0, dur, vol, lp0, lp1) {
+          var o = c.createOscillator(),
+            g = c.createGain(),
+            f = c.createBiquadFilter();
+          o.type = type;
+          o.frequency.setValueAtTime(f0, t0);
+          o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+          f.type = "lowpass";
+          f.frequency.setValueAtTime(lp0, t0);
+          f.frequency.exponentialRampToValueAtTime(lp1, t0 + dur);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(vol, t0 + 0.08);
+          g.gain.setValueAtTime(vol, t0 + dur * 0.7);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          o.connect(f);
+          f.connect(g);
+          g.connect(c.destination);
+          o.start(t0);
+          o.stop(t0 + dur + 0.05);
+        }
+        function beep(c, t0, freq, dur, vol) {
+          var o = c.createOscillator(),
+            g = c.createGain();
+          o.type = "square";
+          o.frequency.value = freq;
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+          g.gain.setValueAtTime(vol, t0 + dur - 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          o.connect(g);
+          g.connect(c.destination);
+          o.start(t0);
+          o.stop(t0 + dur + 0.02);
+        }
+        /* Maju: mesin menderu naik nadanya, berbarengan dengan mobil yang melaju (1,4 dtk) */
+        function playForward(c) {
+          var t = c.currentTime + 0.02;
+          sweep(c, "sawtooth", 85, 430, t, 1.4, 0.2, 500, 3200);
+          sweep(c, "square", 42, 215, t, 1.4, 0.1, 400, 1800);
+        }
+        /* Mundur: mesin turun nadanya, ditambah bunyi bip-bip mundur */
+        function playBack(c) {
+          var t = c.currentTime + 0.02;
+          sweep(c, "sawtooth", 260, 70, t, 1.4, 0.18, 2200, 350);
+          for (var i = 0; i < 3; i++) beep(c, t + i * 0.42, 1000, 0.2, 0.12);
+        }
+        function sfx(up, down) {
+          if (!AUD.on) return;
+          var c = audCtx();
+          if (!c || c.state !== "running") return;
+          if (up) playForward(c);
+          else if (down) playBack(c);
+        }
+        function sndLabel() {
+          var b = $("#snd");
+          b.textContent = AUD.on ? "Suara: nyala" : "Suara: mati";
+          b.setAttribute("aria-pressed", AUD.on ? "true" : "false");
+          b.classList.toggle("on", AUD.on);
+        }
+        function armAudio() {
+          if (AUD.armed) return;
+          AUD.armed = true;
+          var go = function () {
+            if (AUD.on) audCtx();
+            document.removeEventListener("pointerdown", go);
+            document.removeEventListener("keydown", go);
+          };
+          document.addEventListener("pointerdown", go);
+          document.addEventListener("keydown", go);
+        }
+        $("#snd").addEventListener("click", function (e) {
+          AUD.on = !AUD.on;
+          try {
+            localStorage.setItem("tpm-snd", AUD.on ? "1" : "0");
+          } catch (x) {}
+          sndLabel();
+          if (AUD.on) {
+            var c = audCtx();
+            if (c) playForward(c);
+          }
+          if (e.detail) e.currentTarget.blur();
+        });
+        sndLabel();
+        if (AUD.on) armAudio();
+
         var fs = $("#fs");
         fs.hidden = false;
         fs.addEventListener("click", function (e) {
