@@ -1,0 +1,3625 @@
+<!--
+PAPAN SKOR TPM RACE ARENA 2026
+Isi supabaseUrl dan supabaseKey (cari "PENGATURAN SUPABASE"). Tanpa PIN: siapa pun yang membuka halaman ini bisa mengisi skor dan membuka Pengaturan.
+-->
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <title>TPM Race Arena Skor</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Russo+One&display=swap"
+    />
+    <script>
+      /* ===== PENGATURAN SUPABASE: isi dua baris ini (Supabase > Project Settings > API) ===== */
+      window.TPM_CONFIG = {
+        supabaseUrl: "https://XXXX.supabase.co",
+        supabaseKey: "ISI-DENGAN-ANON-PUBLIC-KEY",
+      };
+    </script>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font:
+          14px system-ui,
+          sans-serif;
+      }
+      img {
+        max-width: 100%;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      /* Layout: satu panel klasemen ala timing tower F1, baris tim bergaris warna, kolom sesi di tengah, total di kanan.
+   Tampilan gelap sengaja tunggal, mengikuti poster hitam-merah. */
+      :root {
+        --bg: #14070a;
+        --panel: #2a1218;
+        --panel-2: #3b1a22;
+        --line: #8f3a45;
+        --red: #ff3b3b;
+        --pink: #ffd3d3;
+        --fg: #ffffff;
+        --muted: #f6ecec;
+        --up: #4dff98;
+        --down: #ff6b6b;
+        --display: "Russo One", "Arial Black", Impact, sans-serif;
+        --body: "Oswald", "Arial Narrow", "Roboto Condensed", sans-serif;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background-color: var(--bg);
+        color: var(--fg);
+        font-family: var(--body);
+        font-size: 16px;
+        line-height: 1.35;
+        padding-block: 20px 36px;
+        padding-left: max(16px, env(safe-area-inset-left, 0px));
+        padding-right: max(16px, env(safe-area-inset-right, 0px));
+        background-image:
+          radial-gradient(1000px 460px at 50% -90px, rgba(255, 59, 59, 0.34), transparent 70%),
+          repeating-linear-gradient(
+            104deg,
+            transparent 0 150px,
+            rgba(255, 255, 255, 0.02) 150px 151px
+          );
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+        display: grid;
+        gap: 18px;
+      }
+      :focus-visible {
+        outline: 2px solid var(--pink);
+        outline-offset: 2px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+
+      /* Header */
+      .top {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        gap: 14px 24px;
+        align-items: center;
+      }
+      .logos img {
+        display: block;
+        height: 58px;
+        width: auto;
+        border-radius: 14px;
+      }
+      .brand {
+        min-width: 0;
+      }
+      .eyebrow {
+        margin: 0 0 4px;
+        font-size: 0.78rem;
+        letter-spacing: 0.34em;
+        text-transform: uppercase;
+        color: var(--pink);
+      }
+      h1 {
+        margin: 0;
+        font-family: var(--display);
+        font-weight: 400;
+        font-size: clamp(1.5rem, 4.2vw, 2.9rem);
+        line-height: 1.05;
+        text-wrap: balance;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+      }
+      h1 .hot {
+        color: var(--red);
+        text-shadow: 0 0 22px rgba(255, 42, 42, 0.55);
+      }
+      .tag {
+        margin: 6px 0 0;
+        font-size: 0.8rem;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: flex-end;
+      }
+
+      .btn {
+        font: inherit;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        font-size: 0.85rem;
+        min-height: 44px;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        color: var(--fg);
+        cursor: pointer;
+      }
+      .btn:hover {
+        border-color: var(--red);
+      }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .btn.primary {
+        background: var(--red);
+        border-color: var(--red);
+        color: #fff;
+      }
+      .btn.primary:hover {
+        background: #ff4747;
+      }
+      .btn.on {
+        background: var(--red);
+        border-color: var(--red);
+      }
+      .btn.danger {
+        border-color: #7a2226;
+        color: var(--down);
+      }
+      .btn.danger.armed {
+        background: var(--down);
+        color: #1a0406;
+        border-color: var(--down);
+      }
+
+      .status {
+        margin: 0;
+        padding: 10px 14px;
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--red);
+        border-radius: 8px;
+        background: var(--panel);
+        color: var(--pink);
+        font-size: 0.95rem;
+      }
+
+      /* Panels */
+      .panel {
+        background: linear-gradient(180deg, #241017, #170a0d);
+        border: 1px solid var(--line);
+        border-top: 3px solid var(--red);
+        border-radius: 14px;
+        padding: clamp(12px, 2vw, 24px);
+      }
+      .panel h2 {
+        margin: 0 0 14px;
+        font-family: var(--display);
+        font-weight: 400;
+        font-size: 1.25rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .panel h3 {
+        margin: 22px 0 10px;
+        font-size: 0.85rem;
+        font-weight: 500;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--pink);
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+        font-size: 0.82rem;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--pink);
+      }
+      .meta .live {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .meta .live::before {
+        content: "";
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--red);
+        box-shadow: 0 0 10px var(--red);
+      }
+
+      /* Klasemen */
+      .grid-row {
+        display: grid;
+        grid-template-columns: 3.2rem minmax(0, 1fr) auto 5.4rem 6.6rem;
+        align-items: center;
+        gap: 0 14px;
+      }
+      .head {
+        padding: 0 14px 8px 19px;
+        color: var(--muted);
+        font-size: 0.74rem;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .head .r,
+      .row .r {
+        text-align: right;
+      }
+      .ses {
+        display: flex;
+        gap: 6px;
+      }
+      .ses .c {
+        width: 4.6rem;
+        padding: 2px 4px;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+        border-radius: 6px;
+      }
+      .head .ses .c.on {
+        color: var(--fg);
+      }
+      .rows {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+      }
+      .row {
+        position: relative;
+        padding: 10px 14px;
+        background: var(--panel-2);
+        border-radius: 10px;
+        border-left: 5px solid var(--tc, var(--red));
+        min-height: 3.6rem;
+      }
+      .row.bump {
+        animation: bump 1.4s ease-out;
+      }
+      @keyframes bump {
+        0% {
+          background: #5a1216;
+        }
+        100% {
+          background: var(--panel-2);
+        }
+      }
+      .pos {
+        display: grid;
+        place-items: center;
+        height: 2.3rem;
+        border-radius: 6px;
+        background: #3b1a20;
+        color: var(--fg);
+        font-family: var(--display);
+        font-size: 1.15rem;
+      }
+      .row.lead .pos {
+        background: #fff;
+        color: #090304;
+      }
+      .team {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .team .nm {
+        font-weight: 600;
+        font-size: clamp(1.05rem, 2.2vw, 1.8rem);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        overflow-wrap: anywhere;
+      }
+      .mv {
+        font-style: normal;
+        font-size: 0.8rem;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        white-space: nowrap;
+      }
+      .mv.up {
+        color: var(--up);
+      }
+      .mv.down {
+        color: var(--down);
+      }
+      .row .ses .c {
+        color: #e3d4d5;
+        font-size: clamp(1rem, 1.7vw, 1.4rem);
+        font-weight: 500;
+      }
+      .row .ses .c.on {
+        background: rgba(255, 42, 42, 0.2);
+        color: #fff;
+      }
+      .row .ses .c.none {
+        color: #7b6667;
+      }
+      .row .ses .c::before {
+        display: none;
+      }
+      .gap {
+        text-align: right;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+        font-size: clamp(0.95rem, 1.5vw, 1.25rem);
+      }
+      .tot {
+        text-align: right;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        font-size: clamp(1.5rem, 3vw, 2.7rem);
+        line-height: 1;
+      }
+      .legend {
+        margin: 14px 0 0;
+        font-size: 0.82rem;
+        letter-spacing: 0.1em;
+        color: var(--muted);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+      }
+      .legend b {
+        color: var(--pink);
+        font-weight: 600;
+      }
+      .empty {
+        margin: 0;
+        padding: 34px 12px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 1.05rem;
+        letter-spacing: 0.04em;
+      }
+      .empty strong {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--fg);
+        font-family: var(--display);
+        font-weight: 400;
+        font-size: 1.3rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      /* Lintasan */
+      .mode {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .mode .btn {
+        min-height: 40px;
+        padding: 0.35rem 1rem;
+      }
+      .t-head,
+      .lane {
+        display: grid;
+        grid-template-columns: 3rem minmax(7rem, 13rem) minmax(0, 1fr) 8rem;
+        gap: 0 14px;
+        align-items: center;
+      }
+      .t-head {
+        padding: 0 0 8px;
+        color: var(--pink);
+        font-size: 0.82rem;
+        font-weight: 600;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+      }
+      .t-head .rd {
+        display: flex;
+        justify-content: space-between;
+      }
+      .t-head .r {
+        text-align: right;
+      }
+      .lanes {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 10px;
+      }
+      .lane .nmbox {
+        min-width: 0;
+      }
+      .lane .nmbox b {
+        display: block;
+        font-weight: 700;
+        font-size: clamp(1.1rem, 2.2vw, 1.9rem);
+        line-height: 1.1;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        overflow-wrap: anywhere;
+      }
+      .lane .nmbox small {
+        display: block;
+        margin-top: 2px;
+        color: var(--pink);
+        font-size: 0.82rem;
+        letter-spacing: 0.08em;
+      }
+      .road {
+        container-type: size;
+        position: relative;
+        height: clamp(3.6rem, 6.4vw, 5.2rem);
+        --cw: clamp(6.2rem, 12vw, 10.5rem);
+        background: #555966;
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      .road::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 3px;
+        margin-top: -1.5px;
+        background: repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.6) 0 22px,
+          transparent 22px 44px
+        );
+      }
+      .road::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 5px;
+        background: repeating-linear-gradient(90deg, #ff3b3b 0 16px, #fff 16px 32px);
+      }
+      .start {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 7px;
+        background: #fff;
+        z-index: 1;
+      }
+      .finish {
+        position: absolute;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        width: 24px;
+        background: conic-gradient(#fff 25%, #111 0 50%, #fff 0 75%, #111 0) 0 0/12px 12px;
+        z-index: 1;
+      }
+      .run {
+        position: absolute;
+        left: 7px;
+        right: 24px;
+        top: 0;
+        bottom: 0;
+      }
+      .trail {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        height: 0.8rem;
+        height: 16cqh;
+        margin-top: -8cqh;
+        border-radius: 0 6px 6px 0;
+        opacity: 0.7;
+        background: linear-gradient(90deg, transparent, var(--tc));
+        width: calc(var(--p) * 100%);
+        transition: width 1.4s cubic-bezier(0.3, 0.8, 0.2, 1);
+      }
+      .car {
+        position: absolute;
+        top: 50%;
+        left: calc(var(--p) * 100%);
+        width: min(var(--cw), 235cqh);
+        transform: translate(calc(var(--p) * -100%), -54%);
+        transition:
+          left 1.4s cubic-bezier(0.3, 0.8, 0.2, 1),
+          transform 1.4s cubic-bezier(0.3, 0.8, 0.2, 1);
+        z-index: 2;
+        filter: drop-shadow(0 0 7px var(--tc));
+      }
+      .car svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        color: var(--tc);
+      }
+      .tplate {
+        display: grid;
+        place-items: center;
+        min-height: clamp(3.6rem, 6.4vw, 5.2rem);
+        padding: 0 0.5rem;
+        border-radius: 8px;
+        background: var(--tc, var(--red));
+        color: #12050a;
+        font-weight: 700;
+        font-size: clamp(1.9rem, 4vw, 3.4rem);
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.35);
+      }
+      .lane.lead .tplate {
+        background: #fff;
+        box-shadow: 0 0 22px rgba(255, 255, 255, 0.45);
+      }
+      .lane.bump .tplate {
+        animation: flash 1.4s ease-out;
+      }
+      @keyframes flash {
+        0% {
+          transform: scale(1.12);
+          filter: brightness(1.4);
+        }
+        100% {
+          transform: none;
+          filter: none;
+        }
+      }
+      .lane .pos {
+        background: #3b1a20;
+      }
+      .lane.lead .pos {
+        background: #fff;
+        color: #12050a;
+      }
+      .goal {
+        margin: 12px 0 0;
+        text-align: right;
+        font-size: 0.85rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--pink);
+      }
+
+      /* Sesi berlangsung */
+      .now {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 28px;
+        padding: 14px clamp(14px, 2.2vw, 28px);
+        border-radius: 14px;
+        background: linear-gradient(90deg, #ff3b3b, #c9151b);
+        border: 1px solid #ff8a8a;
+        box-shadow: 0 0 34px rgba(255, 59, 59, 0.4);
+        color: #fff;
+      }
+      .now.idle {
+        background: var(--panel);
+        border-color: var(--line);
+        box-shadow: none;
+      }
+      .now-main {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        min-width: 0;
+      }
+      .dot-live {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7);
+        animation: pulse 1.6s infinite;
+      }
+      .now.idle .dot-live {
+        background: var(--muted);
+        animation: none;
+      }
+      @keyframes pulse {
+        0% {
+          box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7);
+        }
+        100% {
+          box-shadow: 0 0 0 14px rgba(255, 255, 255, 0);
+        }
+      }
+      .now-l {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 600;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+      }
+      .now-n {
+        display: block;
+        font-family: var(--display);
+        font-weight: 400;
+        font-size: clamp(1.7rem, 4.4vw, 3.2rem);
+        line-height: 1.05;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        overflow-wrap: anywhere;
+      }
+      .steps {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .steps li {
+        padding: 0.4rem 0.95rem;
+        border-radius: 999px;
+        font-weight: 600;
+        font-size: 1rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        border: 2px solid rgba(255, 255, 255, 0.7);
+        white-space: nowrap;
+      }
+      .steps li.done {
+        opacity: 0.65;
+        border-style: dashed;
+      }
+      .steps li.live {
+        background: #fff;
+        color: #c9151b;
+        border-color: #fff;
+      }
+      .now.idle .steps li {
+        border-color: var(--line);
+        color: var(--muted);
+      }
+
+      /* Muat satu layar */
+      .bar .meta {
+        margin-bottom: 14px;
+      }
+      @media (min-width: 701px) and (min-height: 520px) {
+        html.fit,
+        html.fit body {
+          height: 100%;
+        }
+        html.fit body {
+          overflow: hidden;
+          padding-block: 10px;
+        }
+        html.fit .wrap {
+          height: 100%;
+          max-width: 1800px;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+        html.fit .top {
+          gap: 8px 18px;
+        }
+        html.fit .logos img {
+          height: clamp(36px, 7vh, 64px);
+        }
+        html.fit .eyebrow {
+          margin: 0 0 2px;
+          font-size: 0.7rem;
+        }
+        html.fit h1 {
+          font-size: clamp(1.3rem, min(3vw, 5.6vh), 2.8rem);
+        }
+        html.fit .tag {
+          margin-top: 2px;
+          font-size: 0.7rem;
+        }
+        html.fit .tools .btn {
+          min-height: 36px;
+          padding: 0.25rem 0.8rem;
+          font-size: 0.78rem;
+        }
+        html.fit .now {
+          padding: 8px 18px;
+        }
+        html.fit .now-l {
+          font-size: 0.7rem;
+        }
+        html.fit .now-n {
+          font-size: clamp(1.3rem, 4.6vh, 2.6rem);
+        }
+        html.fit .steps li {
+          padding: 0.2rem 0.7rem;
+          font-size: 0.85rem;
+        }
+        html.fit .dot-live {
+          width: 12px;
+          height: 12px;
+        }
+        html.fit main {
+          flex: 1;
+          min-height: 0;
+          display: flex;
+          flex-direction: column;
+        }
+        html.fit #v-papan {
+          flex: 1;
+          min-height: 0;
+          display: flex;
+          flex-direction: column;
+          padding: 12px 18px;
+        }
+        html.fit .bar {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 6px 16px;
+          margin-bottom: 8px;
+        }
+        html.fit .bar .meta {
+          margin: 0;
+          flex: 1;
+          min-width: 14rem;
+        }
+        html.fit .mode {
+          margin: 0;
+        }
+        html.fit .mode .btn {
+          min-height: 34px;
+          padding: 0.2rem 0.9rem;
+          font-size: 0.78rem;
+        }
+        html.fit #track,
+        html.fit #table {
+          flex: 1;
+          min-height: 0;
+          display: flex;
+          flex-direction: column;
+        }
+        html.fit .t-head {
+          padding: 0 0 4px;
+          font-size: 0.7rem;
+        }
+        html.fit .lanes {
+          flex: 1;
+          min-height: 0;
+          grid-auto-rows: minmax(0, 1fr);
+          gap: clamp(4px, 1vh, 10px);
+        }
+        html.fit .lane {
+          container-type: size;
+        }
+        html.fit .lane .pos {
+          height: min(2.6rem, 64cqh);
+          font-size: clamp(0.8rem, 36cqh, 1.3rem);
+        }
+        html.fit .lane .nmbox b {
+          font-size: clamp(0.9rem, 38cqh, 1.9rem);
+        }
+        html.fit .lane .nmbox small {
+          margin-top: 0;
+          font-size: clamp(0.6rem, 20cqh, 0.85rem);
+        }
+        html.fit .road {
+          height: auto;
+          align-self: stretch;
+          --cw: clamp(5rem, 13vw, 12rem);
+        }
+        html.fit .tplate {
+          min-height: 0;
+          align-self: stretch;
+          font-size: clamp(1.1rem, 58cqh, 3.4rem);
+        }
+        html.fit .goal {
+          margin: 6px 0 0;
+          font-size: 0.72rem;
+        }
+        html.fit .out {
+          flex: none;
+          margin-top: 6px;
+        }
+        html.fit #podium {
+          flex: 1;
+          min-height: 0;
+        }
+        html.fit .pcols {
+          flex: 1;
+          min-height: 0;
+          height: auto;
+        }
+        html.fit .pname {
+          font-size: clamp(1.1rem, min(2.8vw, 4.4vh), 2.6rem);
+        }
+        html.fit .pscore {
+          font-size: clamp(1.5rem, min(4.4vw, 8vh), 4.4rem);
+        }
+        html.fit .qr-box {
+          width: clamp(56px, 9vh, 96px);
+        }
+        html.fit .out li {
+          padding: 4px 10px;
+        }
+        html.fit .legend {
+          display: none;
+        }
+        html.fit .rows {
+          flex: 1;
+          min-height: 0;
+          grid-auto-rows: minmax(0, 1fr);
+          gap: clamp(4px, 1vh, 8px);
+        }
+        html.fit .row {
+          min-height: 0;
+          padding: 4px 14px;
+        }
+        html.fit .team .nm {
+          font-size: clamp(0.9rem, 3.4vh, 1.8rem);
+        }
+        html.fit .row .tot {
+          font-size: clamp(1.1rem, 4.6vh, 2.7rem);
+        }
+        html.fit .row .ses .c {
+          font-size: clamp(0.8rem, 2.6vh, 1.4rem);
+        }
+        html.fit .head {
+          padding-bottom: 4px;
+        }
+      }
+      @media (min-width: 701px) and (min-height: 520px) and (max-height: 860px) {
+        html.fit .tag,
+        html.fit .qr small {
+          display: none;
+        }
+      }
+
+      /* Tim gugur */
+      .out {
+        margin-top: 10px;
+      }
+      .out-l {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--pink);
+      }
+      .out ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .out li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 2px 10px;
+        padding: 6px 12px;
+        border-radius: 8px;
+        background: var(--panel-2);
+        border-left: 5px dashed var(--tc, var(--red));
+        opacity: 0.92;
+      }
+      .out li b {
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+      .out li em {
+        font-style: normal;
+        font-size: 0.72rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--pink);
+      }
+      .out li .pts {
+        font-size: 0.85rem;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .out li strong {
+        font-size: 1.2rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .row.out {
+        opacity: 0.85;
+        border-left-style: dashed;
+      }
+      .row.out .pos {
+        background: #2a1418;
+        color: var(--muted);
+      }
+      .mv.out {
+        color: var(--pink);
+        font-size: 0.72rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .set-row input:disabled {
+        opacity: 0.7;
+      }
+      #fin {
+        width: 11rem;
+        text-align: left;
+        font-size: 1.1rem;
+        font-weight: 500;
+      }
+
+      /* Juara */
+      #podium {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .pcols {
+        display: flex;
+        gap: clamp(8px, 2vw, 28px);
+        align-items: stretch;
+        justify-content: center;
+        height: 24rem;
+      }
+      .pcol {
+        flex: 1 1 0;
+        max-width: 30rem;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        text-align: center;
+      }
+      .phead {
+        display: grid;
+        gap: 2px;
+        padding: 0 6px 10px;
+        animation: rise 0.8s ease-out 1.4s both;
+      }
+      .plabel {
+        font-size: 0.9rem;
+        font-weight: 600;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: var(--m);
+      }
+      .pname {
+        font-family: var(--display);
+        font-weight: 400;
+        font-size: clamp(1.2rem, 2.8vw, 2.6rem);
+        line-height: 1.05;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        overflow-wrap: anywhere;
+      }
+      .pscore {
+        font-size: clamp(1.6rem, 4.4vw, 4.4rem);
+        font-weight: 700;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      .pblock {
+        height: var(--h);
+        min-height: 2.4rem;
+        display: grid;
+        place-items: center;
+        border-radius: 12px 12px 0 0;
+        border-top: 6px solid var(--m);
+        background: linear-gradient(180deg, var(--tc), color-mix(in srgb, var(--tc) 55%, #000));
+        box-shadow: 0 0 30px color-mix(in srgb, var(--tc) 45%, transparent);
+        animation: grow 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+      .p3 .pblock {
+        animation-delay: 0.1s;
+      }
+      .p2 .pblock {
+        animation-delay: 0.5s;
+      }
+      .p1 .pblock {
+        animation-delay: 0.9s;
+      }
+      .pnum {
+        font-family: var(--display);
+        font-size: clamp(2rem, 6vw, 5rem);
+        color: #12050a;
+        opacity: 0.85;
+      }
+      .p1 .plabel {
+        font-size: 1.05rem;
+      }
+      @keyframes grow {
+        from {
+          height: 0;
+        }
+      }
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(14px);
+        }
+      }
+      .confetti {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 50;
+      }
+      .confetti i {
+        position: absolute;
+        top: -16px;
+        width: 10px;
+        height: 16px;
+        border-radius: 2px;
+        animation: fall linear forwards;
+      }
+      @keyframes fall {
+        to {
+          transform: translate(var(--dx), 110vh) rotate(var(--rot));
+        }
+      }
+      .out li em + b {
+        margin-left: 0;
+      }
+
+      /* QR dan mode TV */
+      .qr {
+        display: grid;
+        gap: 3px;
+        justify-items: center;
+        text-align: center;
+      }
+      .qr-box {
+        width: clamp(64px, 10vh, 112px);
+        border-radius: 8px;
+        overflow: hidden;
+        background: #fff;
+      }
+      .qr-box svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .qr small {
+        font-size: 0.62rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--pink);
+      }
+      html.tv .tabs {
+        display: none;
+      }
+      html.tv .tools,
+      html.tv .mode {
+        opacity: 0;
+        transition: opacity 0.25s;
+      }
+      html.tv .top:hover .tools,
+      html.tv .tools:focus-within,
+      html.tv .bar:hover .mode,
+      html.tv .mode:focus-within {
+        opacity: 1;
+      }
+
+      /* Kunci sesi */
+      .tag-lock {
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #12050a;
+        background: var(--pink);
+        border-radius: 999px;
+        padding: 0.1rem 0.7rem;
+      }
+      .chips.big .cl.lk {
+        background: var(--pink);
+        color: #12050a;
+      }
+      input[type="number"]:disabled {
+        opacity: 0.55;
+      }
+      #shu {
+        width: min(26rem, 100%);
+        font-size: 1rem;
+      }
+
+      /* Terang dan jelas dari jauh */
+      .pos,
+      .lane .pos {
+        background: #5a2630;
+      }
+      .row.out .pos {
+        background: #4a2029;
+        color: #fff;
+      }
+      .now {
+        background: linear-gradient(90deg, #e32529, #9c0e14);
+        border-color: #ffb3b3;
+      }
+      .steps li.live {
+        color: #9c0e14;
+      }
+      .steps li.done {
+        opacity: 1;
+        border-style: solid;
+        background: rgba(0, 0, 0, 0.3);
+      }
+      .out li {
+        border-left: 6px solid var(--tc, var(--red));
+        background: #3f1c25;
+        opacity: 1;
+      }
+      .out li .pts {
+        color: #fff;
+      }
+      .row.out {
+        opacity: 1;
+        border-left-style: solid;
+      }
+      .row .ses .c {
+        color: #fff;
+      }
+      .row .ses .c.none {
+        color: #d9b9bd;
+      }
+      .road::before {
+        background: repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.9) 0 22px,
+          transparent 22px 44px
+        );
+      }
+      .lane .nmbox small,
+      .t-head,
+      .head,
+      .goal,
+      .legend,
+      .meta {
+        color: #fff;
+      }
+      .legend b,
+      .out-l,
+      .out li em,
+      .eyebrow {
+        color: var(--pink);
+      }
+      @media (min-width: 701px) and (min-height: 520px) {
+        html.fit .eyebrow {
+          font-size: clamp(0.8rem, 1.6vh, 1rem);
+        }
+        html.fit .now {
+          padding: 8px 22px;
+        }
+        html.fit .now-l {
+          font-size: clamp(0.8rem, 1.7vh, 1.1rem);
+        }
+        html.fit .now-n {
+          font-size: clamp(1.6rem, 5.4vh, 3.4rem);
+        }
+        html.fit .steps li {
+          padding: 0.2rem 0.9rem;
+          font-size: clamp(0.95rem, 2.6vh, 1.5rem);
+        }
+        html.fit .dot-live {
+          width: 18px;
+          height: 18px;
+        }
+        html.fit .bar .meta {
+          font-size: clamp(0.85rem, 1.9vh, 1.2rem);
+        }
+        html.fit .t-head {
+          font-size: clamp(0.8rem, 1.8vh, 1.1rem);
+        }
+        html.fit .t-head,
+        html.fit .lane {
+          grid-template-columns: clamp(2.8rem, 4vw, 4.4rem) minmax(11rem, 23vw) minmax(
+              0,
+              1fr
+            ) clamp(7rem, 12vw, 13rem);
+        }
+        html.fit .lane .pos {
+          height: min(3.6rem, 70cqh);
+          font-size: clamp(1rem, 46cqh, 2.2rem);
+        }
+        html.fit .lane .nmbox b {
+          font-size: clamp(1rem, min(46cqh, 3vw), 3.6rem);
+          line-height: 1.05;
+        }
+        html.fit .lane .nmbox small {
+          font-size: clamp(0.8rem, min(20cqh, 1.2vw), 1.4rem);
+          margin-top: 2px;
+        }
+        html.fit .road {
+          --cw: clamp(6rem, 17vw, 17rem);
+        }
+        html.fit .road::before {
+          height: 4px;
+          margin-top: -2px;
+        }
+        html.fit .tplate {
+          font-size: clamp(1.4rem, min(66cqh, 5vw), 5.8rem);
+        }
+        html.fit .goal {
+          font-size: clamp(0.85rem, 1.9vh, 1.2rem);
+        }
+        html.fit .out-l {
+          font-size: clamp(0.85rem, 1.9vh, 1.2rem);
+        }
+        html.fit .out li {
+          padding: 5px 12px;
+          gap: 2px 12px;
+        }
+        html.fit .out li b {
+          font-size: clamp(1rem, 2.4vh, 1.6rem);
+        }
+        html.fit .out li em {
+          font-size: clamp(0.8rem, 1.7vh, 1rem);
+        }
+        html.fit .out li .pts {
+          font-size: clamp(0.9rem, 2vh, 1.3rem);
+        }
+        html.fit .out li strong {
+          font-size: clamp(1.3rem, 3.2vh, 2.2rem);
+        }
+        html.fit .grid-row {
+          grid-template-columns: clamp(3rem, 4vw, 4.4rem) minmax(0, 1fr) auto clamp(
+              5.5rem,
+              8vw,
+              9rem
+            ) clamp(7rem, 11vw, 12rem);
+        }
+        html.fit .ses .c {
+          width: clamp(4.4rem, 6.4vw, 7rem);
+        }
+        html.fit .head {
+          font-size: clamp(0.85rem, 1.8vh, 1.1rem);
+        }
+        html.fit .row {
+          background: #3b1a22;
+        }
+        html.fit .team .nm {
+          font-size: clamp(1.1rem, min(4.8vh, 3vw), 3.2rem);
+        }
+        html.fit .row .tot {
+          font-size: clamp(1.5rem, 6.4vh, 4.2rem);
+        }
+        html.fit .row .ses .c {
+          font-size: clamp(1rem, 3.6vh, 2.3rem);
+        }
+        html.fit .gap {
+          font-size: clamp(1rem, 3vh, 1.9rem);
+        }
+        html.fit .row .pos {
+          height: min(3.2rem, 80%);
+          font-size: clamp(1rem, 3vh, 1.8rem);
+        }
+        html.fit .plabel {
+          font-size: clamp(1rem, 2.4vh, 1.6rem);
+        }
+        html.fit .pname {
+          font-size: clamp(1.3rem, min(4vw, 6vh), 4.2rem);
+        }
+        html.fit .pscore {
+          font-size: clamp(1.8rem, min(6vw, 10vh), 6.5rem);
+        }
+      }
+
+      /* Tab */
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      /* Input juri */
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .lbl {
+        margin: 0 0 8px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--pink);
+      }
+      .chips.big {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+        margin-bottom: 12px;
+      }
+      .chips.big .btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        min-height: 68px;
+        letter-spacing: 0.08em;
+      }
+      .chips.big .cn {
+        font-family: var(--display);
+        font-size: 1.5rem;
+        letter-spacing: 0.04em;
+        line-height: 1.1;
+      }
+      .chips.big .cs {
+        font-size: 0.85rem;
+        opacity: 0.95;
+      }
+      .chips.big .cl {
+        font-size: 0.7rem;
+        letter-spacing: 0.2em;
+        color: #fff;
+        background: rgba(0, 0, 0, 0.35);
+        border-radius: 999px;
+        padding: 0 0.6rem;
+      }
+      .target {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        align-items: center;
+        margin: 0 0 16px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: var(--panel-2);
+        border-left: 5px solid var(--red);
+      }
+      .target b {
+        font-family: var(--display);
+        font-weight: 400;
+        font-size: 1.25rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .target .tag-live {
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #12050a;
+        background: var(--up);
+        border-radius: 999px;
+        padding: 0.1rem 0.7rem;
+      }
+      .target .btn {
+        min-height: 40px;
+        padding: 0.3rem 0.9rem;
+      }
+      .target .fb {
+        grid-column: auto;
+      }
+      .in-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+      }
+      .in-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 10px 14px;
+        align-items: center;
+        padding: 10px 14px;
+        background: var(--panel-2);
+        border-radius: 10px;
+        border-left: 5px solid var(--tc, var(--red));
+      }
+      .in-row .who {
+        min-width: 0;
+      }
+      .in-row .who b {
+        display: block;
+        font-weight: 600;
+        font-size: 1.2rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        overflow-wrap: anywhere;
+      }
+      .in-row .who small {
+        color: var(--muted);
+        font-size: 0.85rem;
+        letter-spacing: 0.08em;
+      }
+      .stepper {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .stepper .btn {
+        padding: 0.4rem 0.8rem;
+        min-width: 44px;
+        font-size: 1.2rem;
+        letter-spacing: 0;
+      }
+      input[type="number"],
+      input[type="text"],
+      select {
+        font: inherit;
+        color: var(--fg);
+        background: #14070a;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        min-height: 44px;
+        padding: 0.4rem 0.7rem;
+        max-width: 100%;
+      }
+      input[type="number"] {
+        width: 6rem;
+        text-align: center;
+        font-size: 1.5rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .fb {
+        grid-column: 1/-1;
+        min-height: 1.2em;
+        font-size: 0.85rem;
+        color: var(--pink);
+        letter-spacing: 0.04em;
+      }
+      .fb.ok {
+        color: var(--up);
+      }
+
+      /* Pengaturan */
+      .set-list {
+        display: grid;
+        gap: 8px;
+      }
+      .set-row {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 10px;
+        align-items: center;
+      }
+      .set-row.s {
+        grid-template-columns: 3rem minmax(0, 1fr);
+      }
+      .set-row .idx {
+        font-family: var(--display);
+        color: var(--pink);
+      }
+      .set-row input[type="text"] {
+        width: 100%;
+      }
+      .dot {
+        width: 14px;
+        height: 14px;
+        border-radius: 3px;
+        background: var(--tc, var(--red));
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        margin-top: 16px;
+      }
+      .hint {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 0.92rem;
+        letter-spacing: 0.03em;
+        max-width: 62ch;
+      }
+
+      @media (max-width: 700px) {
+        .top {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .qr {
+          display: none;
+        }
+        .pcols {
+          height: 20rem;
+        }
+        .tools {
+          justify-content: flex-start;
+        }
+        .logos img {
+          height: 48px;
+        }
+        .head {
+          display: none;
+        }
+        .row.grid-row {
+          grid-template-columns: 2.6rem minmax(0, 1fr) auto;
+          grid-template-areas: "pos team tot" "ses ses gap";
+          gap: 8px 12px;
+        }
+        .row .pos {
+          grid-area: pos;
+        }
+        .row .team {
+          grid-area: team;
+        }
+        .row .tot {
+          grid-area: tot;
+        }
+        .row .gap {
+          grid-area: gap;
+          align-self: end;
+        }
+        .row .ses {
+          grid-area: ses;
+          gap: 4px;
+        }
+        .row .ses .c {
+          flex: 1;
+          width: auto;
+          text-align: left;
+          padding: 3px 6px;
+        }
+        .row .ses .c::before {
+          display: block;
+          content: attr(data-l);
+          font-size: 0.62rem;
+          letter-spacing: 0.14em;
+          color: var(--muted);
+        }
+        .t-head {
+          display: none;
+        }
+        .lane {
+          grid-template-columns: 2.6rem minmax(0, 1fr) auto;
+          grid-template-areas: "pos name tot" "road road road";
+          gap: 6px 12px;
+        }
+        .lane .pos {
+          grid-area: pos;
+        }
+        .lane .nmbox {
+          grid-area: name;
+        }
+        .lane .tplate {
+          grid-area: tot;
+          min-height: 2.8rem;
+          padding: 0 0.8rem;
+          font-size: 1.9rem;
+        }
+        .lane .road {
+          grid-area: road;
+          --cw: 6.6rem;
+        }
+        .in-row {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .in-row .stepper {
+          flex-wrap: wrap;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .row.bump,
+        .lane.bump .tplate,
+        .pblock,
+        .phead {
+          animation: none;
+        }
+        .car,
+        .trail {
+          transition: none;
+        }
+      }
+      .loginf {
+        display: flex;
+        gap: 0.6rem;
+        align-items: center;
+        flex-wrap: wrap;
+        margin: 0.4rem 0;
+        padding: 0.6rem 0.8rem;
+        border: 1px solid var(--line);
+        border-radius: 0.5rem;
+        background: var(--panel);
+      }
+      .loginf label {
+        font-weight: 600;
+      }
+      .loginf input {
+        min-width: 10rem;
+        padding: 0.5rem 0.7rem;
+        font-size: 1rem;
+        border-radius: 0.4rem;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--fg);
+      }
+      #login,
+      #loginf {
+        display: none !important;
+      }
+      html.tv #login,
+      html.tv .loginf {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <div class="logos">
+          <img id="logo-img" alt="Dankos A Kalbe Company dan Technical Support" />
+        </div>
+        <div class="brand">
+          <p class="eyebrow">Kompetisi TPM Vol. 2</p>
+          <h1>TPM <span class="hot">Race Arena</span> 2026</h1>
+          <p class="tag">From stable machines to a brighter tomorrow</p>
+        </div>
+        <div class="tools">
+          <nav class="tabs" aria-label="Tampilan">
+            <button class="btn on" id="tab-papan" data-view="papan" type="button">
+              Papan skor
+            </button>
+            <button class="btn" id="tab-input" data-view="input" type="button" hidden>
+              Input juri
+            </button>
+            <button class="btn" id="tab-pengaturan" data-view="pengaturan" type="button" hidden>
+              Pengaturan
+            </button>
+          </nav>
+          <button class="btn" id="fs" type="button" hidden>Layar penuh</button>
+          <button class="btn" id="login" type="button">Masuk panitia</button>
+        </div>
+        <div class="qr" id="qr" hidden>
+          <div class="qr-box" id="qr-box"></div>
+          <small>Skor di HP</small>
+        </div>
+      </header>
+
+      <form class="loginf" id="loginf" hidden autocomplete="off">
+        <label for="pin">PIN panitia</label
+        ><input
+          id="pin"
+          type="password"
+          inputmode="text"
+          maxlength="40"
+          autocomplete="off"
+        /><button class="btn on" type="submit">Masuk</button
+        ><span class="fb" id="login-fb" role="status"></span>
+      </form>
+      <p class="status" id="status" role="status" hidden></p>
+
+      <section
+        class="now idle"
+        id="now"
+        aria-live="polite"
+        aria-label="Sesi yang sedang berlangsung"
+      >
+        <div class="now-main">
+          <span class="dot-live" aria-hidden="true"></span>
+          <div>
+            <span class="now-l" id="now-l">Sesi berlangsung</span
+            ><b class="now-n" id="now-n">Belum dimulai</b>
+          </div>
+        </div>
+        <ol class="steps" id="steps"></ol>
+      </section>
+
+      <main>
+        <section class="panel" id="v-papan" aria-label="Klasemen tim">
+          <div class="bar">
+            <div class="meta">
+              <span class="live" id="live">Balapan langsung</span><span id="last"></span>
+            </div>
+            <div class="mode" role="group" aria-label="Bentuk tampilan">
+              <button class="btn on" type="button" data-mode="track">Lintasan</button>
+              <button class="btn" type="button" data-mode="table">Klasemen</button>
+              <button class="btn" type="button" data-mode="podium" id="m-podium" hidden>
+                Juara
+              </button>
+            </div>
+          </div>
+          <div id="track">
+            <div class="t-head" aria-hidden="true">
+              <span>Pos</span><span>Tim</span
+              ><span class="rd"><span>Start</span><span>Finish</span></span
+              ><span class="r">Total</span>
+            </div>
+            <ol class="lanes" id="lanes"></ol>
+            <div class="out" id="out" hidden>
+              <span class="out-l">Tim gugur</span>
+              <ul id="out-list"></ul>
+            </div>
+            <p class="goal" id="goal"></p>
+          </div>
+          <div id="table" hidden>
+            <div class="grid-row head" id="head" aria-hidden="true">
+              <span>Pos</span><span>Tim</span><span class="ses" id="head-ses"></span
+              ><span class="r">Selisih</span><span class="r">Total</span>
+            </div>
+            <ol class="rows" id="rows"></ol>
+          </div>
+          <div id="podium" hidden>
+            <div class="pcols" id="pod-cols"></div>
+            <div class="out" id="pod-rest-wrap" hidden>
+              <span class="out-l">Peringkat lainnya</span>
+              <ul id="pod-rest"></ul>
+            </div>
+          </div>
+          <p class="empty" id="empty" hidden>
+            <strong>Belum ada tim</strong>Panitia menambahkan tim lewat tab Pengaturan.
+          </p>
+          <p class="legend" id="legend"></p>
+        </section>
+
+        <section class="panel" id="v-input" aria-label="Input skor juri" hidden>
+          <h2>Input skor juri</h2>
+          <p class="lbl" id="pick-l">Pilih sesi yang dinilai</p>
+          <div class="chips big" id="chips" role="group" aria-labelledby="pick-l"></div>
+          <div class="target" id="target"></div>
+          <ul class="in-list" id="in-list"></ul>
+          <p class="hint">
+            Isi poin lalu tekan Simpan. Skor yang sudah tersimpan langsung tampil di papan skor dan
+            bisa diganti kapan saja dengan menyimpan angka baru.
+          </p>
+        </section>
+
+        <section class="panel" id="v-pengaturan" aria-label="Pengaturan lomba" hidden>
+          <h2>Pengaturan lomba</h2>
+          <div id="cfg-body"></div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+        var $ = function (s, r) {
+          return (r || document).querySelector(s);
+        };
+        var esc = function (s) {
+          return String(s).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        };
+        var PALETTE = [
+          "#ff3b3b",
+          "#2dd4ff",
+          "#ffe600",
+          "#3dff8b",
+          "#ff9100",
+          "#c77dff",
+          "#ff5fb0",
+          "#e8eef5",
+          "#19e6d0",
+          "#8fb8ff",
+        ];
+        var idOk = function (s) {
+          return typeof s === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(s);
+        };
+        var hexOk = function (c) {
+          return /^#[0-9a-f]{6}$/i.test(c || "") ? c : "#ff3b3b";
+        };
+        var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var fmt = function (n) {
+          return n == null ? "–" : (Math.round(n * 100) / 100).toLocaleString("id-ID");
+        };
+        var DEF_SESS = [1, 2, 3].map(function (i) {
+          return { id: "s" + i, name: "Sesi " + i };
+        });
+
+        /* QR code: mode byte, koreksi level M, versi 1-9 */
+        var QR = (function () {
+          var ECC = [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26];
+          var NBLK = [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+          function rawModules(v) {
+            var r = (16 * v + 128) * v + 64;
+            if (v >= 2) {
+              var na = Math.floor(v / 7) + 2;
+              r -= (25 * na - 10) * na - 55;
+              if (v >= 7) r -= 36;
+            }
+            return r;
+          }
+          function dataCw(v) {
+            return Math.floor(rawModules(v) / 8) - ECC[v] * NBLK[v];
+          }
+          function mul(x, y) {
+            var z = 0;
+            for (var i = 7; i >= 0; i--) {
+              z = (z << 1) ^ ((z >>> 7) * 0x11d);
+              z ^= ((y >>> i) & 1) * x;
+            }
+            return z;
+          }
+          function divisor(deg) {
+            var r = [],
+              i,
+              j;
+            for (i = 0; i < deg - 1; i++) r.push(0);
+            r.push(1);
+            var root = 1;
+            for (i = 0; i < deg; i++) {
+              for (j = 0; j < r.length; j++) {
+                r[j] = mul(r[j], root);
+                if (j + 1 < r.length) r[j] ^= r[j + 1];
+              }
+              root = mul(root, 2);
+            }
+            return r;
+          }
+          function remainder(data, div) {
+            var r = div.map(function () {
+              return 0;
+            });
+            data.forEach(function (b) {
+              var f = b ^ r.shift();
+              r.push(0);
+              div.forEach(function (c, i) {
+                r[i] ^= mul(c, f);
+              });
+            });
+            return r;
+          }
+          function bit(x, i) {
+            return ((x >>> i) & 1) !== 0;
+          }
+          function encode(text, forceMask) {
+            var bytes = [],
+              u = unescape(encodeURIComponent(text)),
+              i,
+              j,
+              k;
+            for (i = 0; i < u.length; i++) bytes.push(u.charCodeAt(i));
+            var ver = 0;
+            for (var v = 1; v <= 9; v++) {
+              var need = 4 + (v < 10 ? 8 : 16) + 8 * bytes.length;
+              if (need <= dataCw(v) * 8) {
+                ver = v;
+                break;
+              }
+            }
+            if (!ver) return null;
+            var bits = [];
+            function put(val, len) {
+              for (var b = len - 1; b >= 0; b--) bits.push((val >>> b) & 1);
+            }
+            put(4, 4);
+            put(bytes.length, ver < 10 ? 8 : 16);
+            bytes.forEach(function (b) {
+              put(b, 8);
+            });
+            var cap = dataCw(ver) * 8;
+            put(0, Math.min(4, cap - bits.length));
+            put(0, (8 - (bits.length % 8)) % 8);
+            for (var pad = 0xec; bits.length < cap; pad ^= 0xec ^ 0x11) put(pad, 8);
+            var data = [];
+            for (i = 0; i < bits.length; i += 8) {
+              var byte = 0;
+              for (j = 0; j < 8; j++) byte = (byte << 1) | bits[i + j];
+              data.push(byte);
+            }
+            /* ECC + interleave */
+            var nb = NBLK[ver],
+              el = ECC[ver],
+              raw = Math.floor(rawModules(ver) / 8),
+              ns = nb - (raw % nb),
+              sl = Math.floor(raw / nb),
+              blocks = [],
+              rd = divisor(el);
+            for (i = 0, k = 0; i < nb; i++) {
+              var dat = data.slice(k, k + sl - el + (i < ns ? 0 : 1));
+              k += dat.length;
+              var ecc = remainder(dat, rd);
+              if (i < ns) dat.push(0);
+              blocks.push(dat.concat(ecc));
+            }
+            var all = [];
+            for (i = 0; i < blocks[0].length; i++)
+              blocks.forEach(function (bl, jj) {
+                if (i !== sl - el || jj >= ns) all.push(bl[i]);
+              });
+            /* matrix */
+            var n = ver * 4 + 17,
+              m = [],
+              fn = [];
+            for (i = 0; i < n; i++) {
+              m.push(new Array(n).fill(false));
+              fn.push(new Array(n).fill(false));
+            }
+            function setF(x, y, d) {
+              m[y][x] = d;
+              fn[y][x] = true;
+            }
+            for (i = 0; i < n; i++) {
+              setF(6, i, i % 2 === 0);
+              setF(i, 6, i % 2 === 0);
+            }
+            function finder(cx, cy) {
+              for (var dy = -4; dy <= 4; dy++)
+                for (var dx = -4; dx <= 4; dx++) {
+                  var d = Math.max(Math.abs(dx), Math.abs(dy)),
+                    xx = cx + dx,
+                    yy = cy + dy;
+                  if (xx >= 0 && xx < n && yy >= 0 && yy < n) setF(xx, yy, d !== 2 && d !== 4);
+                }
+            }
+            finder(3, 3);
+            finder(n - 4, 3);
+            finder(3, n - 4);
+            var ap = [];
+            if (ver > 1) {
+              var na = Math.floor(ver / 7) + 2,
+                step = Math.ceil((ver * 4 + 4) / (na * 2 - 2)) * 2;
+              ap = [6];
+              for (var pos = n - 7; ap.length < na; pos -= step) ap.splice(1, 0, pos);
+            }
+            for (i = 0; i < ap.length; i++)
+              for (j = 0; j < ap.length; j++) {
+                if (
+                  (i === 0 && j === 0) ||
+                  (i === 0 && j === ap.length - 1) ||
+                  (i === ap.length - 1 && j === 0)
+                )
+                  continue;
+                for (var dy = -2; dy <= 2; dy++)
+                  for (var dx = -2; dx <= 2; dx++)
+                    setF(ap[i] + dx, ap[j] + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+              }
+            function fmt(mask) {
+              var d = (0 << 3) | mask,
+                rem = d;
+              for (var t = 0; t < 10; t++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+              var b = ((d << 10) | rem) ^ 0x5412,
+                q;
+              for (q = 0; q <= 5; q++) setF(8, q, bit(b, q));
+              setF(8, 7, bit(b, 6));
+              setF(8, 8, bit(b, 7));
+              setF(7, 8, bit(b, 8));
+              for (q = 9; q < 15; q++) setF(14 - q, 8, bit(b, q));
+              for (q = 0; q < 8; q++) setF(n - 1 - q, 8, bit(b, q));
+              for (q = 8; q < 15; q++) setF(8, n - 15 + q, bit(b, q));
+              setF(8, n - 8, true);
+            }
+            fmt(0);
+            if (ver >= 7) {
+              var rm = ver;
+              for (i = 0; i < 12; i++) rm = (rm << 1) ^ ((rm >>> 11) * 0x1f25);
+              var vb = (ver << 12) | rm;
+              for (i = 0; i < 18; i++) {
+                var c = bit(vb, i),
+                  a = n - 11 + (i % 3),
+                  b2 = Math.floor(i / 3);
+                setF(a, b2, c);
+                setF(b2, a, c);
+              }
+            }
+            /* codewords */
+            var bi = 0;
+            for (var right = n - 1; right >= 1; right -= 2) {
+              if (right === 6) right = 5;
+              for (var vert = 0; vert < n; vert++)
+                for (j = 0; j < 2; j++) {
+                  var x = right - j,
+                    up = ((right + 1) & 2) === 0,
+                    y = up ? n - 1 - vert : vert;
+                  if (!fn[y][x] && bi < all.length * 8) {
+                    m[y][x] = bit(all[bi >>> 3], 7 - (bi & 7));
+                    bi++;
+                  }
+                }
+            }
+            function mask(mk) {
+              for (var y = 0; y < n; y++)
+                for (var x = 0; x < n; x++) {
+                  var inv;
+                  switch (mk) {
+                    case 0:
+                      inv = (x + y) % 2 === 0;
+                      break;
+                    case 1:
+                      inv = y % 2 === 0;
+                      break;
+                    case 2:
+                      inv = x % 3 === 0;
+                      break;
+                    case 3:
+                      inv = (x + y) % 3 === 0;
+                      break;
+                    case 4:
+                      inv = (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0;
+                      break;
+                    case 5:
+                      inv = ((x * y) % 2) + ((x * y) % 3) === 0;
+                      break;
+                    case 6:
+                      inv = (((x * y) % 2) + ((x * y) % 3)) % 2 === 0;
+                      break;
+                    default:
+                      inv = (((x + y) % 2) + ((x * y) % 3)) % 2 === 0;
+                  }
+                  if (!fn[y][x] && inv) m[y][x] = !m[y][x];
+                }
+            }
+            function line(get) {
+              var p = 0,
+                run = 1,
+                a,
+                t;
+              for (a = 1; a < n; a++) {
+                if (get(a) === get(a - 1)) {
+                  run++;
+                  if (run === 5) p += 3;
+                  else if (run > 5) p++;
+                } else run = 1;
+              }
+              for (a = 0; a + 6 < n; a++) {
+                if (
+                  get(a) &&
+                  !get(a + 1) &&
+                  get(a + 2) &&
+                  get(a + 3) &&
+                  get(a + 4) &&
+                  !get(a + 5) &&
+                  get(a + 6)
+                ) {
+                  var bf = true,
+                    af = true;
+                  for (t = 1; t <= 4; t++) {
+                    if (a - t >= 0 && get(a - t)) bf = false;
+                    if (a + 6 + t < n && get(a + 6 + t)) af = false;
+                  }
+                  if (bf) p += 40;
+                  if (af) p += 40;
+                }
+              }
+              return p;
+            }
+            function penalty() {
+              var p = 0,
+                dark = 0,
+                y,
+                x;
+              for (y = 0; y < n; y++) {
+                (function (yy) {
+                  p += line(function (xx) {
+                    return m[yy][xx];
+                  });
+                })(y);
+                (function (xx) {
+                  p += line(function (yy) {
+                    return m[yy][xx];
+                  });
+                })(y);
+              }
+              for (y = 0; y < n - 1; y++)
+                for (x = 0; x < n - 1; x++) {
+                  var c = m[y][x];
+                  if (c === m[y][x + 1] && c === m[y + 1][x] && c === m[y + 1][x + 1]) p += 3;
+                }
+              for (y = 0; y < n; y++) for (x = 0; x < n; x++) if (m[y][x]) dark++;
+              p += (Math.ceil(Math.abs(dark * 20 - n * n * 10) / (n * n)) - 1) * 10;
+              return p;
+            }
+            var best = 0,
+              bp = 1e9;
+            if (forceMask != null) best = forceMask;
+            else
+              for (var mk = 0; mk < 8; mk++) {
+                mask(mk);
+                fmt(mk);
+                var pp = penalty();
+                if (pp < bp) {
+                  bp = pp;
+                  best = mk;
+                }
+                mask(mk);
+              }
+            mask(best);
+            fmt(best);
+            return { size: n, m: m, version: ver, mask: best };
+          }
+          return { encode: encode };
+        })();
+
+        var S = {
+          db: null,
+          config: null,
+          scores: new Map(),
+          cfgReady: false,
+          scoresReady: false,
+          canWrite: false,
+          canAdmin: false,
+          view: "papan",
+          mode: "track",
+          inSess: null,
+          inSig: "",
+          draft: {},
+          prevRank: new Map(),
+          prevTot: new Map(),
+          firstPaint: true,
+          setDraft: null,
+          setDirty: false,
+          saveNote: "",
+          tv: false,
+          finSeen: false,
+          confettiDone: false,
+          podSig: "",
+          qrUrl: "",
+          resetArmed: false,
+          timer: null,
+        };
+        var rowEls = new Map();
+
+        function status(msg) {
+          var el = $("#status");
+          if (msg) {
+            el.textContent = msg;
+            el.hidden = false;
+          } else {
+            el.hidden = true;
+          }
+        }
+
+        function cfg() {
+          var c = S.config || {};
+          var sess = (Array.isArray(c.sessions) ? c.sessions : [])
+            .filter(function (s) {
+              return s && idOk(s.id) && typeof s.name === "string";
+            })
+            .slice(0, 8);
+          if (!sess.length) sess = DEF_SESS;
+          var teams = (Array.isArray(c.teams) ? c.teams : [])
+            .filter(function (t) {
+              return t && idOk(t.id) && typeof t.name === "string";
+            })
+            .slice(0, 40);
+          var act = sess.some(function (s) {
+            return s.id === c.activeSession;
+          })
+            ? c.activeSession
+            : null;
+          var fin = Number(c.finishPoints);
+          var lk = (Array.isArray(c.locked) ? c.locked : []).filter(function (x) {
+            return sess.some(function (s) {
+              return s.id === x;
+            });
+          });
+          var su =
+            typeof c.shareUrl === "string" && /^https:\/\/[^\s]{4,280}$/.test(c.shareUrl)
+              ? c.shareUrl
+              : "";
+          return {
+            sessions: sess,
+            teams: teams,
+            activeSession: act,
+            finish: isFinite(fin) && fin > 0 ? fin : null,
+            locked: lk,
+            finished: c.finished === true,
+            shareUrl: su,
+          };
+        }
+        function isLocked(c, sid) {
+          return c.finished || c.locked.indexOf(sid) >= 0;
+        }
+        function pointsOf(tid, sid) {
+          var d = S.scores.get(tid + "_" + sid);
+          if (!d) return null;
+          var n = Number(d.points);
+          return isFinite(n) ? n : null;
+        }
+
+        function standings() {
+          var c = cfg();
+          var all = c.teams.map(function (t) {
+            var per = c.sessions.map(function (s) {
+              return pointsOf(t.id, s.id);
+            });
+            var total = per.reduce(function (a, v) {
+              return a + (v || 0);
+            }, 0);
+            var lastS = -1;
+            per.forEach(function (v, i) {
+              if (v != null) lastS = i;
+            });
+            return {
+              team: t,
+              per: per,
+              total: Math.round(total * 100) / 100,
+              out: t.archived === true,
+              lastS: lastS,
+            };
+          });
+          var cmp = function (a, b) {
+            return b.total - a.total || a.team.name.localeCompare(b.team.name, "id");
+          };
+          var act = all
+            .filter(function (r) {
+              return !r.out;
+            })
+            .sort(cmp);
+          var arc = all
+            .filter(function (r) {
+              return r.out;
+            })
+            .sort(cmp);
+          [act, arc].forEach(function (list, k) {
+            var base = k === 0 ? 0 : act.length;
+            list.forEach(function (r, i) {
+              r.pos = i > 0 && r.total === list[i - 1].total ? list[i - 1].pos : base + i + 1;
+            });
+          });
+          var top = act.length ? act[0].total : 0;
+          var rows = act.concat(arc);
+          rows.forEach(function (r) {
+            r.gap = Math.max(0, top - r.total);
+          });
+          return rows;
+        }
+
+        /* ---------- Papan skor ---------- */
+        /* ---------- Lintasan ---------- */
+        var CAR =
+          '<svg viewBox="0 0 220 64" aria-hidden="true"><ellipse cx="112" cy="60" rx="104" ry="3.5" fill="#000" opacity=".35"/><rect x="14" y="20" width="4" height="16" fill="#12050a"/><rect x="3" y="13" width="26" height="6" rx="1.5" fill="currentColor" stroke="#12050a" stroke-width="2"/><rect x="4" y="12" width="5" height="26" rx="1.5" fill="currentColor" stroke="#12050a" stroke-width="2"/><path d="M20 44 L22 34 L44 30 L64 24 L68 14 L82 12 L86 22 L104 25 L122 30 L168 38 L204 44 L204 48 L150 50 L80 51 L20 51 Z" fill="currentColor" stroke="#12050a" stroke-width="2.5" stroke-linejoin="round"/><path d="M22 34 L44 30 L64 24 L68 14 L82 12 L86 22 L104 25 L122 30 L168 38 L204 44 L168 42 L122 36 L86 28 L64 30 L44 36 Z" fill="#fff" opacity=".3"/><path d="M20 45 L80 45 L150 47 L204 46 L204 48 L150 50 L80 51 L20 51 Z" fill="#000" opacity=".28"/><path d="M92 36 L124 36 L142 42 L102 42 Z" fill="#12050a" opacity=".6"/><path d="M30 41 L96 41" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".95"/><path d="M86 22 L104 25 L109 29 L90 28 Z" fill="#12050a"/><circle cx="96" cy="19" r="6" fill="#fff" stroke="#12050a" stroke-width="2"/><rect x="98.5" y="16.5" width="6" height="4.2" rx="1.6" fill="#12050a"/><path d="M90 16 Q95 11 100 13.5" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M85 25 L91 13 L112 24" stroke="#12050a" stroke-width="3.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/><rect x="196" y="47" width="3" height="5" fill="#12050a"/><rect x="178" y="51" width="38" height="5" rx="1.5" fill="currentColor" stroke="#12050a" stroke-width="2"/><rect x="210" y="43" width="5" height="15" rx="1.5" fill="currentColor" stroke="#12050a" stroke-width="2"/><circle cx="50" cy="46" r="17" fill="#18181d" stroke="#05030a" stroke-width="2"/><circle cx="50" cy="46" r="12" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="50" cy="46" r="8.5" fill="#d9dde4"/><circle cx="50" cy="46" r="3" fill="#12050a"/><circle cx="160" cy="48" r="14" fill="#18181d" stroke="#05030a" stroke-width="2"/><circle cx="160" cy="48" r="9.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="160" cy="48" r="6.5" fill="#d9dde4"/><circle cx="160" cy="48" r="2.5" fill="#12050a"/></svg>';
+        var laneEls = new Map(),
+          laneTot = new Map();
+        function makeLane() {
+          var li = document.createElement("li");
+          li.className = "lane";
+          li.innerHTML =
+            '<span class="pos grid-pos"></span><div class="nmbox"><b class="nm"></b><small class="sub"></small></div><div class="road"><span class="start"></span><span class="finish"></span><div class="run"><span class="trail"></span><div class="car">' +
+            CAR +
+            '</div></div></div><span class="tplate"></span>';
+          li.firstChild.className = "pos";
+          return li;
+        }
+        function renderTrack(c, rows) {
+          var list = $("#lanes"),
+            byId = new Map();
+          rows.forEach(function (r) {
+            byId.set(r.team.id, r);
+          });
+          var leader = rows.reduce(function (m, r) {
+            return Math.max(m, r.total);
+          }, 0);
+          var target = c.finish || Math.max(10, leader / 0.92);
+          var keep = new Set();
+          c.teams.forEach(function (t) {
+            var r = byId.get(t.id);
+            if (!r || r.out) return;
+            keep.add(t.id);
+            var el = laneEls.get(t.id);
+            if (!el) {
+              el = makeLane();
+              laneEls.set(t.id, el);
+            }
+            el.style.setProperty("--tc", hexOk(t.color));
+            el.classList.toggle("lead", r.pos === 1 && r.total > 0);
+            $(".pos", el).textContent = r.pos;
+            $(".nm", el).textContent = t.name;
+            $(".sub", el).textContent = r.per
+              .map(function (v, i) {
+                return "S" + (i + 1) + " " + fmt(v);
+              })
+              .join(" · ");
+            var p = Math.max(0, Math.min(1, r.total / target));
+            var road = $(".road", el);
+            road.style.setProperty("--p", String(p));
+            $(".tplate", el).textContent = fmt(r.total);
+            var pt = laneTot.get(t.id);
+            if (!S.firstPaint && pt != null && pt !== r.total && !reduce) {
+              el.classList.remove("bump");
+              void el.offsetWidth;
+              el.classList.add("bump");
+            }
+            laneTot.set(t.id, r.total);
+            list.appendChild(el);
+          });
+          laneEls.forEach(function (el, id) {
+            if (!keep.has(id)) {
+              el.remove();
+              laneEls.delete(id);
+              laneTot.delete(id);
+            }
+          });
+          var outs = rows.filter(function (r) {
+              return r.out;
+            }),
+            ol = $("#out-list");
+          $("#out").hidden = outs.length === 0;
+          ol.textContent = "";
+          outs.forEach(function (r) {
+            var li = document.createElement("li");
+            li.style.setProperty("--tc", hexOk(r.team.color));
+            var nm = document.createElement("b");
+            nm.textContent = r.team.name;
+            var st = document.createElement("em");
+            st.textContent = r.lastS >= 0 ? "Gugur setelah S" + (r.lastS + 1) : "Gugur";
+            var pt = document.createElement("span");
+            pt.className = "pts";
+            pt.textContent = r.per
+              .map(function (v, i) {
+                return "S" + (i + 1) + " " + fmt(v);
+              })
+              .join(" · ");
+            var tt = document.createElement("strong");
+            tt.textContent = fmt(r.total);
+            li.appendChild(nm);
+            li.appendChild(st);
+            li.appendChild(pt);
+            li.appendChild(tt);
+            ol.appendChild(li);
+          });
+          $("#goal").textContent = rows.length
+            ? "Garis finish: " +
+              fmt(Math.round(target * 100) / 100) +
+              " poin" +
+              (c.finish ? "" : " (otomatis)")
+            : "";
+        }
+
+        function renderNow(c) {
+          var idx = c.sessions.findIndex(function (s) {
+            return s.id === c.activeSession;
+          });
+          var fin = c.finished;
+          $("#now").classList.toggle("idle", idx < 0 && !fin);
+          $("#now-l").textContent = fin ? "Lomba selesai" : "Sesi berlangsung";
+          $("#now-n").textContent = fin
+            ? "Selamat kepada para juara"
+            : idx < 0
+              ? "Belum dimulai"
+              : "S" + (idx + 1) + " · " + c.sessions[idx].name;
+          var cut = fin ? c.sessions.length : idx;
+          var ol = $("#steps");
+          ol.textContent = "";
+          c.sessions.forEach(function (s, i) {
+            var li = document.createElement("li");
+            li.className = idx < 0 && !fin ? "" : i < cut ? "done" : i === cut ? "live" : "";
+            li.textContent = "S" + (i + 1) + (i < cut ? " ✓" : "");
+            li.title = s.name;
+            ol.appendChild(li);
+          });
+        }
+        function renderQr(c) {
+          var box = $("#qr"),
+            url = c.shareUrl;
+          if (!url) {
+            box.hidden = true;
+            S.qrUrl = "";
+            return;
+          }
+          if (S.qrUrl === url) {
+            box.hidden = false;
+            return;
+          }
+          var q = QR.encode(url);
+          if (!q) {
+            box.hidden = true;
+            S.qrUrl = "";
+            return;
+          }
+          S.qrUrl = url;
+          var n = q.size,
+            bd = 4,
+            d = "";
+          for (var y = 0; y < n; y++) {
+            var x = 0;
+            while (x < n) {
+              if (q.m[y][x]) {
+                var x0 = x;
+                while (x < n && q.m[y][x]) x++;
+                d += "M" + (x0 + bd) + " " + (y + bd) + "h" + (x - x0) + "v1h-" + (x - x0) + "z";
+              } else x++;
+            }
+          }
+          $("#qr-box").innerHTML =
+            '<svg viewBox="0 0 ' +
+            (n + 2 * bd) +
+            " " +
+            (n + 2 * bd) +
+            '" shape-rendering="crispEdges" role="img" aria-label="Kode QR menuju papan skor"><rect width="100%" height="100%" fill="#fff"/><path d="' +
+            d +
+            '" fill="#000"/></svg>';
+          box.hidden = false;
+        }
+        var MEDAL = { 1: "#ffd54a", 2: "#e3e9f0", 3: "#ffa766" },
+          PH = { 1: "54%", 2: "39%", 3: "28%" };
+        function renderPodium(c, rows) {
+          var pod = rows.filter(function (r) {
+              return r.pos <= 3;
+            }),
+            rest = rows.filter(function (r) {
+              return r.pos > 3;
+            });
+          var sig = JSON.stringify([
+            pod.map(function (r) {
+              return [r.team.id, r.team.name, r.pos, r.total, r.team.color];
+            }),
+            rest.map(function (r) {
+              return [r.team.id, r.team.name, r.pos, r.total];
+            }),
+          ]);
+          if (sig === S.podSig) return;
+          S.podSig = sig;
+          var box = $("#pod-cols");
+          box.textContent = "";
+          [2, 1, 3].forEach(function (p) {
+            var g = pod.filter(function (r) {
+              return r.pos === p;
+            });
+            if (!g.length) return;
+            var col = document.createElement("div");
+            col.className = "pcol p" + p;
+            col.style.setProperty("--m", MEDAL[p]);
+            col.style.setProperty("--h", PH[p]);
+            var head = document.createElement("div");
+            head.className = "phead";
+            var lb = document.createElement("span");
+            lb.className = "plabel";
+            lb.textContent = "Juara " + p;
+            var nm = document.createElement("b");
+            nm.className = "pname";
+            nm.textContent = g
+              .map(function (r) {
+                return r.team.name;
+              })
+              .join(" & ");
+            var sc = document.createElement("strong");
+            sc.className = "pscore";
+            sc.textContent = fmt(g[0].total);
+            head.appendChild(lb);
+            head.appendChild(nm);
+            head.appendChild(sc);
+            var bl = document.createElement("div");
+            bl.className = "pblock";
+            bl.style.setProperty("--tc", g.length === 1 ? hexOk(g[0].team.color) : "#9aa3b2");
+            var pn = document.createElement("span");
+            pn.className = "pnum";
+            pn.textContent = p;
+            bl.appendChild(pn);
+            col.appendChild(head);
+            col.appendChild(bl);
+            box.appendChild(col);
+          });
+          var rl = $("#pod-rest");
+          rl.textContent = "";
+          $("#pod-rest-wrap").hidden = rest.length === 0;
+          rest.forEach(function (r) {
+            var li = document.createElement("li");
+            li.style.setProperty("--tc", hexOk(r.team.color));
+            var em = document.createElement("em");
+            em.textContent = "#" + r.pos;
+            var b = document.createElement("b");
+            b.textContent = r.team.name;
+            var pt = document.createElement("span");
+            pt.className = "pts";
+            pt.textContent = r.per
+              .map(function (v, i) {
+                return "S" + (i + 1) + " " + fmt(v);
+              })
+              .join(" · ");
+            var tt = document.createElement("strong");
+            tt.textContent = fmt(r.total);
+            li.appendChild(em);
+            li.appendChild(b);
+            li.appendChild(pt);
+            li.appendChild(tt);
+            rl.appendChild(li);
+          });
+        }
+        function confetti() {
+          if (reduce) return;
+          var w = document.createElement("div");
+          w.className = "confetti";
+          w.setAttribute("aria-hidden", "true");
+          for (var i = 0; i < 70; i++) {
+            var e = document.createElement("i");
+            e.style.left = Math.random() * 100 + "%";
+            e.style.background = PALETTE[i % PALETTE.length];
+            e.style.animationDelay = Math.random() * 1.6 + "s";
+            e.style.animationDuration = 3 + Math.random() * 2.5 + "s";
+            e.style.setProperty("--dx", Math.random() * 160 - 80 + "px");
+            e.style.setProperty("--rot", Math.random() * 720 - 360 + "deg");
+            w.appendChild(e);
+          }
+          document.body.appendChild(w);
+          setTimeout(function () {
+            w.remove();
+          }, 8500);
+        }
+        function syncModes() {
+          document.querySelectorAll(".mode .btn").forEach(function (x) {
+            x.classList.toggle("on", x.dataset.mode === S.mode);
+          });
+        }
+        function makeRow() {
+          var li = document.createElement("li");
+          li.className = "row grid-row";
+          li.innerHTML =
+            '<span class="pos"></span><span class="team"><b class="nm"></b><em class="mv"></em></span><span class="ses"></span><span class="gap"></span><span class="tot"></span>';
+          return li;
+        }
+        function renderBoard() {
+          var c = cfg(),
+            rows = standings(),
+            list = $("#rows");
+          renderNow(c);
+          renderQr(c);
+          renderTrack(c, rows);
+          $("#head-ses").innerHTML = c.sessions
+            .map(function (s, i) {
+              return (
+                '<span class="c' +
+                (s.id === c.activeSession ? " on" : "") +
+                '" title="' +
+                esc(s.name) +
+                '">S' +
+                (i + 1) +
+                "</span>"
+              );
+            })
+            .join("");
+          $("#legend").innerHTML = c.sessions
+            .map(function (s, i) {
+              return (
+                "<span><b>S" +
+                (i + 1) +
+                "</b> " +
+                esc(s.name) +
+                (s.id === c.activeSession ? " (berlangsung)" : "") +
+                "</span>"
+              );
+            })
+            .join("");
+          $("#empty").hidden = rows.length > 0;
+          $("#head").hidden = rows.length === 0;
+          $("#m-podium").hidden = !c.finished;
+          if (c.finished && !S.finSeen) {
+            S.finSeen = true;
+            S.mode = "podium";
+            S.confettiDone = false;
+            syncModes();
+          }
+          if (!c.finished && S.finSeen) {
+            S.finSeen = false;
+            if (S.mode === "podium") {
+              S.mode = "track";
+              syncModes();
+            }
+          }
+          $("#track").hidden = S.mode !== "track" || rows.length === 0;
+          $("#table").hidden = S.mode !== "table" || rows.length === 0;
+          $("#podium").hidden = S.mode !== "podium" || rows.length === 0;
+          if (S.mode === "podium" && rows.length) {
+            renderPodium(c, rows);
+            if (!S.confettiDone) {
+              S.confettiDone = true;
+              confetti();
+            }
+          }
+          var first = new Map();
+          rowEls.forEach(function (el, id) {
+            first.set(id, el.getBoundingClientRect().top);
+          });
+          var keep = new Set();
+          rows.forEach(function (r) {
+            var id = r.team.id;
+            keep.add(id);
+            var el = rowEls.get(id);
+            if (!el) {
+              el = makeRow();
+              rowEls.set(id, el);
+            }
+            el.style.setProperty("--tc", hexOk(r.team.color));
+            el.classList.toggle("lead", r.pos === 1 && r.total > 0);
+            $(".pos", el).textContent = r.pos;
+            el.classList.toggle("out", !!r.out);
+            $(".nm", el).textContent = r.team.name;
+            var ses = $(".ses", el);
+            ses.textContent = "";
+            r.per.forEach(function (v, i) {
+              var s = document.createElement("span");
+              s.className =
+                "c" +
+                (c.sessions[i].id === c.activeSession ? " on" : "") +
+                (v == null ? " none" : "");
+              s.setAttribute("data-l", "S" + (i + 1));
+              s.textContent = fmt(v);
+              ses.appendChild(s);
+            });
+            $(".gap", el).textContent = r.pos === 1 ? "—" : "−" + fmt(r.gap);
+            $(".tot", el).textContent = fmt(r.total);
+            var mv = $(".mv", el),
+              pr = S.prevRank.get(id);
+            if (r.out) {
+              mv.textContent = r.lastS >= 0 ? "Gugur setelah S" + (r.lastS + 1) : "Gugur";
+              mv.className = "mv out";
+            } else if (mv.classList.contains("out")) {
+              mv.textContent = "";
+              mv.className = "mv";
+            }
+            if (!r.out && !S.firstPaint && pr != null && pr !== r.pos) {
+              var d = pr - r.pos;
+              mv.textContent = (d > 0 ? "▲ " : "▼ ") + Math.abs(d);
+              mv.className = "mv " + (d > 0 ? "up" : "down");
+              clearTimeout(el._t);
+              el._t = setTimeout(function () {
+                mv.textContent = "";
+                mv.className = "mv";
+              }, 9000);
+            }
+            var pt = S.prevTot.get(id);
+            if (!S.firstPaint && pt != null && pt !== r.total && !reduce) {
+              el.classList.remove("bump");
+              void el.offsetWidth;
+              el.classList.add("bump");
+            }
+            S.prevRank.set(id, r.pos);
+            S.prevTot.set(id, r.total);
+            list.appendChild(el);
+          });
+          rowEls.forEach(function (el, id) {
+            if (!keep.has(id)) {
+              el.remove();
+              rowEls.delete(id);
+              S.prevRank.delete(id);
+              S.prevTot.delete(id);
+            }
+          });
+          if (!reduce)
+            rows.forEach(function (r) {
+              var el = rowEls.get(r.team.id),
+                f = first.get(r.team.id);
+              if (f == null) return;
+              var dy = f - el.getBoundingClientRect().top;
+              if (Math.abs(dy) > 1 && el.animate)
+                el.animate([{ transform: "translateY(" + dy + "px)" }, { transform: "none" }], {
+                  duration: 650,
+                  easing: "cubic-bezier(.2,.8,.2,1)",
+                });
+            });
+          var latest = "";
+          S.scores.forEach(function (d) {
+            if (typeof d.at === "string" && d.at > latest) latest = d.at;
+          });
+          var t = latest ? new Date(latest) : null;
+          $("#last").textContent =
+            t && !isNaN(t)
+              ? "Skor terakhir masuk " +
+                t
+                  .toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
+                  .replace(":", ".")
+              : "";
+          if (S.cfgReady && S.scoresReady) S.firstPaint = false;
+        }
+
+        /* ---------- Input juri ---------- */
+        function renderInput() {
+          var c = cfg();
+          var act = c.teams.filter(function (t) {
+            return t.archived !== true;
+          });
+          if (
+            !S.inSess ||
+            !c.sessions.some(function (s) {
+              return s.id === S.inSess;
+            })
+          )
+            S.inSess = c.activeSession || c.sessions[0].id;
+          var sig = JSON.stringify([
+            act.map(function (t) {
+              return [t.id, t.name, t.color];
+            }),
+            c.sessions.map(function (s) {
+              return [s.id, s.name];
+            }),
+            S.inSess,
+            c.activeSession,
+            c.locked,
+            c.finished,
+            S.canAdmin,
+          ]);
+          if (sig === S.inSig) {
+            updateSaved();
+            return;
+          }
+          S.inSig = sig;
+          var chips = $("#chips");
+          chips.textContent = "";
+          c.sessions.forEach(function (s, i) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "btn" + (s.id === S.inSess ? " on" : "");
+            b.setAttribute("aria-pressed", s.id === S.inSess ? "true" : "false");
+            var n = document.createElement("span");
+            n.className = "cn";
+            n.textContent = "S" + (i + 1);
+            var nm = document.createElement("span");
+            nm.className = "cs";
+            nm.textContent = s.name;
+            b.appendChild(n);
+            b.appendChild(nm);
+            if (s.id === c.activeSession) {
+              var l = document.createElement("span");
+              l.className = "cl";
+              l.textContent = "berlangsung";
+              b.appendChild(l);
+            }
+            if (isLocked(c, s.id)) {
+              var lk = document.createElement("span");
+              lk.className = "cl lk";
+              lk.textContent = "terkunci";
+              b.appendChild(lk);
+            }
+            b.addEventListener("click", function () {
+              S.inSess = s.id;
+              renderInput();
+            });
+            chips.appendChild(b);
+          });
+          var tg = $("#target");
+          tg.textContent = "";
+          var si = c.sessions.findIndex(function (x) {
+            return x.id === S.inSess;
+          });
+          var lab = document.createElement("span");
+          lab.textContent = "Menginput skor untuk";
+          var bb = document.createElement("b");
+          bb.textContent = "S" + (si + 1) + " · " + c.sessions[si].name;
+          tg.appendChild(lab);
+          tg.appendChild(bb);
+          var lockedNow = isLocked(c, S.inSess);
+          if (c.finished) {
+            var tf0 = document.createElement("span");
+            tf0.className = "tag-lock";
+            tf0.textContent = "Lomba selesai · skor terkunci";
+            tg.appendChild(tf0);
+          } else {
+            if (lockedNow) {
+              var tl = document.createElement("span");
+              tl.className = "tag-lock";
+              tl.textContent = "Terkunci";
+              tg.appendChild(tl);
+            }
+            if (S.canAdmin) {
+              var tb = document.createElement("button");
+              tb.type = "button";
+              tb.className = "btn";
+              tb.textContent = lockedNow ? "Buka kunci" : "Kunci sesi";
+              var tf = document.createElement("span");
+              tf.className = "fb";
+              tf.setAttribute("role", "status");
+              tb.addEventListener("click", function () {
+                var cur = cfg().locked.slice(),
+                  ix = cur.indexOf(S.inSess);
+                if (ix >= 0) cur.splice(ix, 1);
+                else cur.push(S.inSess);
+                tb.disabled = true;
+                tf.textContent = "Menyimpan…";
+                S.db
+                  .doc("config/main")
+                  .update({ locked: cur })
+                  .then(
+                    function () {
+                      tf.textContent = "";
+                    },
+                    function () {
+                      tf.textContent = "Belum tersimpan. Coba lagi.";
+                      tb.disabled = false;
+                    },
+                  );
+              });
+              tg.appendChild(tb);
+              tg.appendChild(tf);
+            }
+          }
+          if (S.inSess === c.activeSession) {
+            var tl = document.createElement("span");
+            tl.className = "tag-live";
+            tl.textContent = "Sedang berlangsung";
+            tg.appendChild(tl);
+          } else if (S.canAdmin) {
+            var mk = document.createElement("button");
+            mk.type = "button";
+            mk.className = "btn";
+            mk.textContent = "Jadikan sesi berlangsung";
+            var mf = document.createElement("span");
+            mf.className = "fb";
+            mf.setAttribute("role", "status");
+            mk.addEventListener("click", function () {
+              mk.disabled = true;
+              mf.textContent = "Menyimpan…";
+              S.db
+                .doc("config/main")
+                .update({ activeSession: S.inSess })
+                .then(
+                  function () {
+                    mf.textContent = "";
+                  },
+                  function () {
+                    mf.textContent = "Belum tersimpan. Coba lagi.";
+                    mk.disabled = false;
+                  },
+                );
+            });
+            tg.appendChild(mk);
+            tg.appendChild(mf);
+          }
+          var list = $("#in-list");
+          list.textContent = "";
+          if (!act.length) {
+            var li0 = document.createElement("li");
+            li0.className = "empty";
+            li0.textContent = "Belum ada tim. Tambahkan tim di tab Pengaturan.";
+            list.appendChild(li0);
+            return;
+          }
+          act.forEach(function (t) {
+            var key = t.id + "_" + S.inSess;
+            var li = document.createElement("li");
+            li.className = "in-row";
+            li.style.setProperty("--tc", hexOk(t.color));
+            li.setAttribute("data-team", t.id);
+            li.innerHTML =
+              '<div class="who"><b></b><small></small></div><div class="stepper"><button class="btn" type="button" data-d="-1" aria-label="Kurangi 1">−</button><input type="number" step="any" inputmode="decimal" id="sc-' +
+              esc(t.id) +
+              '" aria-label="Poin"><button class="btn" type="button" data-d="1" aria-label="Tambah 1">+</button></div><button class="btn primary" type="button" data-save="1">Simpan</button><span class="fb" role="status"></span>';
+            $("b", li).textContent = t.name;
+            var inp = $("input", li);
+            if (lockedNow) {
+              inp.disabled = true;
+              li.querySelectorAll("button").forEach(function (x) {
+                x.disabled = true;
+              });
+            }
+            var saved = pointsOf(t.id, S.inSess);
+            inp.value = S.draft[key] != null ? S.draft[key] : saved != null ? saved : "";
+            inp.addEventListener("input", function () {
+              S.draft[key] = inp.value;
+              $(".fb", li).textContent = "";
+            });
+            inp.addEventListener("keydown", function (e) {
+              if (e.key === "Enter") saveScore(t, li);
+            });
+            li.addEventListener("click", function (e) {
+              var b = e.target.closest("button");
+              if (!b) return;
+              if (b.dataset.d) {
+                var cur = parseFloat(String(inp.value).replace(",", "."));
+                if (!isFinite(cur)) cur = saved != null ? saved : 0;
+                inp.value = Math.round((cur + Number(b.dataset.d)) * 100) / 100;
+                S.draft[key] = inp.value;
+              } else if (b.dataset.save) saveScore(t, li);
+            });
+            list.appendChild(li);
+          });
+          updateSaved();
+        }
+        function updateSaved() {
+          $("#in-list")
+            .querySelectorAll(".in-row")
+            .forEach(function (li) {
+              var tid = li.getAttribute("data-team"),
+                key = tid + "_" + S.inSess,
+                v = pointsOf(tid, S.inSess);
+              $("small", li).textContent = v == null ? "Belum ada skor" : "Tersimpan: " + fmt(v);
+              var inp = $("input", li);
+              if (S.draft[key] == null && document.activeElement !== inp)
+                inp.value = v != null ? v : "";
+            });
+        }
+        function saveScore(t, li) {
+          var inp = $("input", li),
+            fb = $(".fb", li),
+            btn = $("[data-save]", li),
+            key = t.id + "_" + S.inSess;
+          var v = parseFloat(String(inp.value).replace(",", "."));
+          fb.className = "fb";
+          if (isLocked(cfg(), S.inSess)) {
+            fb.textContent = "Sesi ini terkunci.";
+            return;
+          }
+          if (!isFinite(v) || Math.abs(v) > 9999) {
+            fb.textContent = "Isi poin dengan angka yang valid.";
+            return;
+          }
+          v = Math.round(v * 100) / 100;
+          btn.disabled = true;
+          fb.textContent = "Menyimpan…";
+          S.db
+            .doc("scores/" + key)
+            .set({ team: t.id, session: S.inSess, points: v, at: new Date().toISOString() })
+            .then(
+              function () {
+                delete S.draft[key];
+                fb.className = "fb ok";
+                fb.textContent = "Tersimpan: " + fmt(v);
+              },
+              function (e) {
+                fb.textContent =
+                  e && e.code === "invalid_argument"
+                    ? "PIN tidak valid atau sesi terkunci. Masuk lagi dengan PIN juri."
+                    : "Belum tersimpan. Periksa koneksi lalu coba lagi.";
+              },
+            )
+            .then(function () {
+              btn.disabled = false;
+            });
+        }
+
+        /* ---------- Pengaturan ---------- */
+        function loadDraft() {
+          var c = cfg();
+          S.setDraft = {
+            finish: c.finish || "",
+            sessions: c.sessions.map(function (s) {
+              return { id: s.id, name: s.name };
+            }),
+            active: c.activeSession || "",
+            teams: c.teams.map(function (t) {
+              return {
+                id: t.id,
+                name: t.name,
+                color: hexOk(t.color),
+                archived: t.archived === true,
+              };
+            }),
+          };
+        }
+        function renderSettings() {
+          if (S.setDirty && S.setDraft) return;
+          loadDraft();
+          buildSettings();
+        }
+        function buildSettings() {
+          var d = S.setDraft,
+            b = $("#cfg-body");
+          var h =
+            '<h3>Sesi</h3><div class="set-list">' +
+            d.sessions
+              .map(function (s, i) {
+                return (
+                  '<div class="set-row s"><span class="idx">S' +
+                  (i + 1) +
+                  '</span><input type="text" id="sn-' +
+                  i +
+                  '" data-sname="' +
+                  i +
+                  '" maxlength="40" value="' +
+                  esc(s.name) +
+                  '" aria-label="Nama sesi ' +
+                  (i + 1) +
+                  '"></div>'
+                );
+              })
+              .join("") +
+            "</div>";
+          h +=
+            '<h3>Sesi berlangsung</h3><select id="act" aria-label="Sesi berlangsung"><option value="">Belum dimulai</option>' +
+            d.sessions
+              .map(function (s) {
+                return (
+                  '<option value="' +
+                  esc(s.id) +
+                  '"' +
+                  (s.id === d.active ? " selected" : "") +
+                  ">" +
+                  esc(s.name) +
+                  "</option>"
+                );
+              })
+              .join("") +
+            "</select>";
+          h +=
+            '<h3>Poin garis finish</h3><input type="number" step="any" min="1" id="fin" value="' +
+            esc(d.finish) +
+            '" placeholder="Otomatis" aria-label="Poin garis finish"><p class="hint">Mobil yang mencapai jumlah poin ini sampai di garis finish. Kosongkan agar otomatis menyesuaikan skor tertinggi.</p>';
+          var cc = cfg();
+          h +=
+            '<h3>Kunci sesi</h3><div class="actions" style="margin-top:0">' +
+            d.sessions
+              .map(function (s, i) {
+                var L = cc.locked.indexOf(s.id) >= 0;
+                return (
+                  '<button class="btn' +
+                  (L ? " on" : "") +
+                  '" type="button" data-lock="' +
+                  esc(s.id) +
+                  '" aria-pressed="' +
+                  L +
+                  '">S' +
+                  (i + 1) +
+                  (L ? " terkunci" : " terbuka") +
+                  "</button>"
+                );
+              })
+              .join("") +
+            '</div><p class="hint">Sesi terkunci tidak bisa diubah skornya dari tab Input juri. Ini mencegah salah ketik, bukan pengaman penuh.</p>';
+          h +=
+            '<h3>Akhir lomba</h3><div class="actions" style="margin-top:0"><button class="btn primary" id="finish" type="button">' +
+            (cc.finished ? "Buka kembali lomba" : "Akhiri lomba dan tampilkan juara") +
+            '</button><span class="fb" id="fin-fb" role="status"></span></div>';
+          h +=
+            '<h3>Tautan untuk QR code</h3><div class="actions" style="margin-top:0"><input type="text" id="shu" maxlength="300" value="' +
+            esc(cc.shareUrl) +
+            '" placeholder="https://nama-anda.github.io/nama-repo/" aria-label="Tautan papan skor untuk penonton"><button class="btn" id="shs" type="button">Simpan tautan</button><span class="fb" id="shu-fb" role="status"></span></div><p class="hint">Tempel tautan papan skor yang dibagikan ke penonton. Kodenya tampil di pojok kanan atas. Kosongkan untuk menyembunyikannya.</p>';
+          var hp = function (id) {
+            var f = false;
+            S.scores.forEach(function (v, k) {
+              if (k.indexOf(id + "_") === 0 && v && v.points != null) f = true;
+            });
+            return f;
+          };
+          var act = [],
+            arc = [];
+          d.teams.forEach(function (t, i) {
+            (t.archived ? arc : act).push(i);
+          });
+          h +=
+            '<h3>Tim</h3><div class="set-list">' +
+            act
+              .map(function (i) {
+                var t = d.teams[i];
+                return (
+                  '<div class="set-row" style="--tc:' +
+                  hexOk(t.color) +
+                  '"><span class="dot"></span><input type="text" id="tn-' +
+                  i +
+                  '" data-tname="' +
+                  i +
+                  '" maxlength="40" value="' +
+                  esc(t.name) +
+                  '" aria-label="Nama tim ' +
+                  (i + 1) +
+                  '">' +
+                  (hp(t.id)
+                    ? '<button class="btn" type="button" data-arc="' + i + '">Arsipkan</button>'
+                    : '<button class="btn danger" type="button" data-del="' +
+                      i +
+                      '">Hapus</button>') +
+                  "</div>"
+                );
+              })
+              .join("") +
+            "</div>";
+          if (arc.length) {
+            h +=
+              '<h3>Tim diarsipkan</h3><div class="set-list">' +
+              arc
+                .map(function (i) {
+                  var t = d.teams[i];
+                  return (
+                    '<div class="set-row" style="--tc:' +
+                    hexOk(t.color) +
+                    '"><span class="dot"></span><input type="text" value="' +
+                    esc(t.name) +
+                    '" disabled aria-label="Tim diarsipkan ' +
+                    esc(t.name) +
+                    '"><button class="btn" type="button" data-res="' +
+                    i +
+                    '">Pulihkan</button></div>'
+                  );
+                })
+                .join("") +
+              "</div>";
+            h +=
+              '<p class="hint">Tim diarsipkan tidak tampil di lintasan dan input juri. Poinnya tetap terlihat di papan skor sebagai tim gugur.</p>';
+          } else
+            h +=
+              '<p class="hint">Tim yang sudah punya poin diarsipkan, bukan dihapus, supaya riwayat poinnya tetap tampil di papan skor.</p>';
+          h +=
+            '<div class="actions"><button class="btn" type="button" id="add">Tambah tim</button><button class="btn primary" type="button" id="save">Simpan pengaturan</button><span class="fb" id="cfg-fb" role="status"></span></div>';
+          h +=
+            '<h3>Hapus skor</h3><div class="actions" style="margin-top:0"><button class="btn danger" type="button" id="reset">Hapus semua skor</button><span class="fb" id="reset-fb" role="status"></span></div>';
+          h +=
+            '<p class="hint">Juri perlu dibagikan akses sebagai Contributor lewat menu Bagikan agar bisa memakai tab Input juri. Penonton cukup memegang akses Viewer.</p>';
+          b.innerHTML = h;
+          if (S.saveNote) cfgFb(S.saveNote, true);
+        }
+        function cfgFb(msg, ok) {
+          var el = $("#cfg-fb");
+          if (!el) return;
+          el.textContent = msg;
+          el.className = "fb" + (ok ? " ok" : "");
+        }
+        $("#cfg-body").addEventListener("input", function (e) {
+          var t = e.target,
+            d = S.setDraft;
+          if (!d) return;
+          S.saveNote = "";
+          if (t.dataset.sname != null) {
+            d.sessions[+t.dataset.sname].name = t.value;
+            S.setDirty = true;
+          } else if (t.dataset.tname != null) {
+            d.teams[+t.dataset.tname].name = t.value;
+            S.setDirty = true;
+          }
+        });
+        $("#cfg-body").addEventListener("change", function (e) {
+          if (e.target.id === "act" && S.setDraft) {
+            S.setDraft.active = e.target.value;
+            S.setDirty = true;
+          }
+        });
+        $("#cfg-body").addEventListener("input", function (e) {
+          if (e.target.id === "fin" && S.setDraft) {
+            S.setDraft.finish = e.target.value;
+            S.setDirty = true;
+          }
+        });
+        function doSave() {
+          var d = S.setDraft;
+          if (!d) return;
+          var b = $("#save");
+          if (b) b.disabled = true;
+          cfgFb("Menyimpan…");
+          var doc = {
+            title: "TPM Race Arena 2026",
+            sessions: d.sessions.map(function (s) {
+              return { id: s.id, name: (s.name || "").trim() || s.id };
+            }),
+            teams: d.teams
+              .filter(function (t) {
+                return (t.name || "").trim();
+              })
+              .map(function (t) {
+                var o = { id: t.id, name: t.name.trim(), color: t.color };
+                if (t.archived) o.archived = true;
+                return o;
+              }),
+            activeSession: d.active || null,
+            locked: cfg().locked,
+            finished: cfg().finished,
+            shareUrl: cfg().shareUrl || null,
+            finishPoints: (function () {
+              var n = parseFloat(String(d.finish).replace(",", "."));
+              return isFinite(n) && n > 0 ? n : null;
+            })(),
+          };
+          S.db
+            .doc("config/main")
+            .set(doc)
+            .then(
+              function () {
+                S.setDirty = false;
+                S.saveNote = "Pengaturan tersimpan.";
+                cfgFb(S.saveNote, true);
+              },
+              function (err) {
+                cfgFb(
+                  err && err.code === "invalid_argument"
+                    ? "Hanya admin yang bisa mengubah pengaturan. Masuk dengan PIN admin."
+                    : "Belum tersimpan. Periksa koneksi lalu coba lagi.",
+                );
+              },
+            )
+            .then(function () {
+              var bb = $("#save");
+              if (bb) bb.disabled = false;
+            });
+        }
+        $("#cfg-body").addEventListener("click", function (e) {
+          var b = e.target.closest("button");
+          if (!b || !S.setDraft) return;
+          var d = S.setDraft;
+          if (b.dataset.del != null) {
+            d.teams.splice(+b.dataset.del, 1);
+            S.setDirty = true;
+            buildSettings();
+            doSave();
+          } else if (b.dataset.arc != null) {
+            d.teams[+b.dataset.arc].archived = true;
+            S.setDirty = true;
+            buildSettings();
+            doSave();
+          } else if (b.dataset.res != null) {
+            d.teams[+b.dataset.res].archived = false;
+            S.setDirty = true;
+            buildSettings();
+            doSave();
+          } else if (b.id === "add") {
+            if (d.teams.length >= 40) {
+              cfgFb("Maksimal 40 tim.");
+              return;
+            }
+            d.teams.push({
+              id: "t" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36),
+              name: "Tim " + (d.teams.length + 1),
+              color: PALETTE[d.teams.length % PALETTE.length],
+            });
+            S.setDirty = true;
+            buildSettings();
+            var ins = $("#tn-" + (d.teams.length - 1));
+            if (ins) {
+              ins.focus();
+              ins.select();
+            }
+          } else if (b.id === "save") {
+            doSave();
+          } else if (b.dataset.lock != null) {
+            var cur = cfg().locked.slice(),
+              ix = cur.indexOf(b.dataset.lock);
+            if (ix >= 0) cur.splice(ix, 1);
+            else cur.push(b.dataset.lock);
+            var on = ix < 0,
+              lab = b.textContent.split(" ")[0];
+            b.disabled = true;
+            S.db
+              .doc("config/main")
+              .update({ locked: cur })
+              .then(
+                function () {
+                  b.classList.toggle("on", on);
+                  b.setAttribute("aria-pressed", String(on));
+                  b.textContent = lab + (on ? " terkunci" : " terbuka");
+                },
+                function () {
+                  cfgFb("Belum tersimpan. Coba lagi.");
+                },
+              )
+              .then(function () {
+                b.disabled = false;
+              });
+          } else if (b.id === "finish") {
+            var nf = !cfg().finished,
+              ff = $("#fin-fb");
+            b.disabled = true;
+            S.db
+              .doc("config/main")
+              .update({ finished: nf })
+              .then(
+                function () {
+                  b.textContent = nf ? "Buka kembali lomba" : "Akhiri lomba dan tampilkan juara";
+                  ff.className = "fb ok";
+                  ff.textContent = nf
+                    ? "Lomba selesai. Layar menampilkan juara."
+                    : "Lomba dibuka kembali.";
+                },
+                function () {
+                  ff.className = "fb";
+                  ff.textContent = "Belum tersimpan. Coba lagi.";
+                },
+              )
+              .then(function () {
+                b.disabled = false;
+              });
+          } else if (b.id === "shs") {
+            var uv = ($("#shu").value || "").trim(),
+              uf = $("#shu-fb");
+            if (uv && !/^https:\/\/[^\s]{4,280}$/.test(uv)) {
+              uf.className = "fb";
+              uf.textContent = "Tautan harus diawali https://";
+              return;
+            }
+            b.disabled = true;
+            S.db
+              .doc("config/main")
+              .update({ shareUrl: uv || null })
+              .then(
+                function () {
+                  uf.className = "fb ok";
+                  uf.textContent = uv ? "Tautan tersimpan." : "Tautan dihapus.";
+                },
+                function () {
+                  uf.className = "fb";
+                  uf.textContent = "Belum tersimpan. Coba lagi.";
+                },
+              )
+              .then(function () {
+                b.disabled = false;
+              });
+          } else if (b.id === "reset") {
+            var fb = $("#reset-fb");
+            if (!S.resetArmed) {
+              S.resetArmed = true;
+              b.classList.add("armed");
+              b.textContent = "Yakin? Klik lagi untuk menghapus";
+              fb.textContent = "";
+              setTimeout(function () {
+                S.resetArmed = false;
+                b.classList.remove("armed");
+                b.textContent = "Hapus semua skor";
+              }, 6000);
+              return;
+            }
+            S.resetArmed = false;
+            b.disabled = true;
+            fb.textContent = "Menghapus…";
+            var ids = Array.from(S.scores.keys());
+            ids
+              .reduce(function (p, k) {
+                return p.then(function () {
+                  return S.db.doc("scores/" + k).delete();
+                });
+              }, Promise.resolve())
+              .then(
+                function () {
+                  fb.className = "fb ok";
+                  fb.textContent = "Semua skor dihapus.";
+                },
+                function () {
+                  fb.className = "fb";
+                  fb.textContent = "Sebagian skor belum terhapus. Coba lagi.";
+                },
+              )
+              .then(function () {
+                b.disabled = false;
+                b.classList.remove("armed");
+                b.textContent = "Hapus semua skor";
+              });
+          }
+        });
+
+        /* ---------- Tampilan dan tab ---------- */
+        function setView(v, push) {
+          if (v === "input" && !S.canWrite) v = "papan";
+          if (v === "pengaturan" && !S.canAdmin) v = "papan";
+          if (v !== "input" && v !== "pengaturan") v = "papan";
+          if (v !== "papan" && S.tv) setTv(false);
+          S.view = v;
+          document.documentElement.classList.toggle("fit", v === "papan");
+          ["papan", "input", "pengaturan"].forEach(function (n) {
+            $("#v-" + n).hidden = n !== v;
+            $("#tab-" + n).classList.toggle("on", n === v);
+            $("#tab-" + n).setAttribute("aria-pressed", n === v ? "true" : "false");
+          });
+          if (push && location.hash !== "#" + v) location.hash = v;
+          renderCurrent();
+        }
+        function renderCurrent() {
+          renderBoard();
+          if (S.view === "input") renderInput();
+          if (S.view === "pengaturan") renderSettings();
+        }
+        document.querySelector(".tabs").addEventListener("click", function (e) {
+          var b = e.target.closest("button");
+          if (b && b.dataset.view) setView(b.dataset.view, true);
+        });
+        window.addEventListener("hashchange", function () {
+          setView(location.hash.slice(1) || "papan", false);
+        });
+
+        document.querySelector(".mode").addEventListener("click", function (e) {
+          var b = e.target.closest("button");
+          if (!b || !b.dataset.mode) return;
+          S.mode = b.dataset.mode;
+          if (S.mode === "podium") S.confettiDone = false;
+          syncModes();
+          try {
+            if (S.mode !== "podium") localStorage.setItem("tpm-mode", S.mode);
+          } catch (err) {}
+          renderBoard();
+        });
+        try {
+          var sm = localStorage.getItem("tpm-mode");
+          if (sm === "table" || sm === "track") {
+            S.mode = sm;
+            document.querySelectorAll(".mode .btn").forEach(function (x) {
+              x.classList.toggle("on", x.dataset.mode === sm);
+            });
+          }
+        } catch (err) {}
+
+        function setTv(on) {
+          if (on && S.view !== "papan") setView("papan", true);
+          S.tv = on;
+          document.documentElement.classList.toggle("tv", on);
+          $("#fs").textContent = on ? "Keluar layar penuh" : "Layar penuh";
+          try {
+            if (on && !document.fullscreenElement && document.documentElement.requestFullscreen)
+              document.documentElement.requestFullscreen().catch(function () {});
+            if (!on && document.fullscreenElement) document.exitFullscreen().catch(function () {});
+          } catch (e) {}
+        }
+        var fs = $("#fs");
+        fs.hidden = false;
+        fs.addEventListener("click", function (e) {
+          setTv(!S.tv);
+          if (e.detail) fs.blur();
+        });
+        document.addEventListener("fullscreenchange", function () {
+          if (!document.fullscreenElement && S.tv) setTv(false);
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape" && S.tv) setTv(false);
+        });
+
+        /* ---------- Data bersama (Supabase) ---------- */
+        var API = { pin: "", role: "", rev: -1 };
+        try {
+          API.pin = localStorage.getItem("tpm-pin") || "";
+        } catch (e) {}
+        function markReady() {
+          if (S.cfgReady && S.scoresReady) {
+            clearTimeout(S.timer);
+            status("");
+          }
+        }
+        function applyState(st) {
+          if (!st || st.same) return;
+          API.rev = st.rev;
+          S.config = st.config || null;
+          var m = new Map();
+          Object.keys(st.scores || {}).forEach(function (k) {
+            m.set(k, st.scores[k]);
+          });
+          S.scores = m;
+          S.cfgReady = S.scoresReady = true;
+          markReady();
+          renderCurrent();
+        }
+        var CFG = window.TPM_CONFIG || {};
+        function rpc(fn, args) {
+          if (!CFG.supabaseUrl || !CFG.supabaseKey) {
+            var e0 = new Error("Supabase belum diisi");
+            e0.code = "server";
+            e0.msg = "Alamat Supabase belum diisi di bagian PENGATURAN SUPABASE.";
+            return Promise.reject(e0);
+          }
+          return fetch(CFG.supabaseUrl.replace(/\/$/, "") + "/rest/v1/rpc/" + fn, {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              apikey: CFG.supabaseKey,
+              Authorization: "Bearer " + CFG.supabaseKey,
+            },
+            body: JSON.stringify(args),
+            cache: "no-store",
+          }).then(function (r) {
+            return r
+              .json()
+              .catch(function () {
+                return {};
+              })
+              .then(function (d) {
+                if (!r.ok) {
+                  var st =
+                    d.code === "28000"
+                      ? 401
+                      : d.code === "42501"
+                        ? 403
+                        : d.code === "22023"
+                          ? 400
+                          : 500;
+                  var e = new Error(d.message || "Gagal");
+                  e.code = st < 500 ? "invalid_argument" : "server";
+                  e.status = st;
+                  e.msg = st < 500 ? d.message : "Server bermasalah. Coba lagi.";
+                  throw e;
+                }
+                return d;
+              });
+          });
+        }
+        function http(method, path, body) {
+          if (path.indexOf("/api/state") === 0) {
+            var m = /since=(-?\d+)/.exec(path);
+            return rpc("tpm_state", { since: m ? Number(m[1]) : -1 });
+          }
+          if (path === "/api/login") return rpc("tpm_login", { p_pin: body.pin });
+          return rpc("tpm_write", { p_pin: API.pin, p_op: body });
+        }
+        function write(b) {
+          return http("POST", "/api/write", b).then(function (st) {
+            applyState(st);
+            return st;
+          });
+        }
+        S.db = {
+          doc: function (p) {
+            return {
+              set: function (d) {
+                if (p === "config/main") return write({ op: "config", config: d });
+                return write({ op: "score", team: d.team, session: d.session, points: d.points });
+              },
+              update: function (d) {
+                return write({ op: "patch", patch: d });
+              },
+              delete: function () {
+                return write({ op: "delscore", key: p.replace(/^scores\//, "") });
+              },
+            };
+          },
+        };
+        function setRole(r) {
+          API.role = r || "";
+          S.canWrite = r === "jury" || r === "admin";
+          S.canAdmin = r === "admin";
+          $("#tab-input").hidden = !S.canWrite;
+          $("#tab-pengaturan").hidden = !S.canAdmin;
+          var lb = $("#login");
+          lb.textContent = r
+            ? r === "admin"
+              ? "Admin · Keluar"
+              : "Juri · Keluar"
+            : "Masuk panitia";
+          setView(S.view, false);
+        }
+        function poll() {
+          if (document.hidden) return;
+          http("GET", "/api/state?since=" + API.rev).then(
+            function (st) {
+              S.failed = 0;
+              applyState(st);
+              if (!S.cfgReady) return;
+              status("");
+            },
+            function () {
+              S.failed = (S.failed || 0) + 1;
+              if (S.failed > 2)
+                status("Koneksi terputus. Papan skor akan menyambung lagi otomatis.");
+            },
+          );
+        }
+        $("#login").addEventListener("click", function () {
+          if (API.role) {
+            API.pin = "";
+            try {
+              localStorage.removeItem("tpm-pin");
+            } catch (e) {}
+            setRole("");
+            return;
+          }
+          var f = $("#loginf");
+          f.hidden = !f.hidden;
+          if (!f.hidden) $("#pin").focus();
+        });
+        $("#loginf").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var fb = $("#login-fb"),
+            pv = $("#pin").value.trim();
+          if (!pv) return;
+          fb.textContent = "Memeriksa…";
+          API.pin = pv;
+          http("POST", "/api/login", { pin: pv }).then(
+            function (d) {
+              try {
+                localStorage.setItem("tpm-pin", pv);
+              } catch (x) {}
+              fb.textContent = "";
+              $("#pin").value = "";
+              $("#loginf").hidden = true;
+              setRole(d.role);
+              if (d.role === "jury" && location.hash !== "#input") setView("input", true);
+            },
+            function (err) {
+              API.pin = "";
+              fb.textContent = err.msg || "Tidak bisa masuk. Coba lagi.";
+            },
+          );
+        });
+        async function start() {
+          document.documentElement.classList.add("fit");
+          renderBoard();
+          S.timer = setTimeout(function () {
+            if (!(S.cfgReady && S.scoresReady))
+              status("Belum bisa menjangkau server. Menunggu koneksi…");
+          }, 10000);
+          try {
+            applyState(await http("GET", "/api/state"));
+          } catch (e) {
+            status("Belum bisa menjangkau server. Menunggu koneksi…");
+          }
+          setRole("admin");
+          setView(location.hash.slice(1) || "papan", false);
+          setInterval(poll, 3000);
+        }
+        start();
+      })();
+    </script>
+    <script>
+      /* Logo (gambar tertanam). Biarkan satu baris ini apa adanya. */
+      document.getElementById("logo-img").src =
+        "data:image/jpeg;base64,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";
+    </script>
+  </body>
+</html>
