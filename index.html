@@ -15,8 +15,8 @@ Isi supabaseUrl dan supabaseKey (cari "PENGATURAN SUPABASE"). Tanpa PIN: siapa p
     <script>
       /* ===== PENGATURAN SUPABASE: isi dua baris ini (Supabase > Project Settings > API) ===== */
       window.TPM_CONFIG = {
-        supabaseUrl: "https://XXXX.supabase.co",
-        supabaseKey: "ISI-DENGAN-ANON-PUBLIC-KEY",
+        supabaseUrl: "https://dvxshwdrrqpscfurrbgi.supabase.co",
+        supabaseKey: "sb_publishable_nZXN3nrI9EL9o-DZDtoJIQ_uoa7-iUb",
       };
     </script>
     <style>
@@ -3467,11 +3467,12 @@ Isi supabaseUrl dan supabaseKey (cari "PENGATURAN SUPABASE"). Tanpa PIN: siapa p
           }
           return fetch(CFG.supabaseUrl.replace(/\/$/, "") + "/rest/v1/rpc/" + fn, {
             method: "POST",
-            headers: {
-              "content-type": "application/json",
-              apikey: CFG.supabaseKey,
-              Authorization: "Bearer " + CFG.supabaseKey,
-            },
+            headers: (function () {
+              var h = { "content-type": "application/json", apikey: CFG.supabaseKey };
+              /* Kunci lama (diawali eyJ) juga dikirim sebagai Bearer; kunci baru sb_publishable cukup lewat apikey. */
+              if (/^eyJ/.test(CFG.supabaseKey)) h.Authorization = "Bearer " + CFG.supabaseKey;
+              return h;
+            })(),
             body: JSON.stringify(args),
             cache: "no-store",
           }).then(function (r) {
